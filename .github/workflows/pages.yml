@@ -1,6 +1,8 @@
-# Publishes each app's page. Started by hand only, so a push alone never publishes.
+# Publishes each app's page on every push.
 name: Publish the pages
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
 permissions:
   contents: read
   pages: write
