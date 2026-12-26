@@ -92,6 +92,7 @@ const icons = SITE.links.filter(({ icon }) => icon).map(({ text, url, icon }) =>
 document.querySelector('header').append(
   el('div', { className: 'top', children: [el('h1', { text: SITE.name }), el('div', { children: icons })] }), el('p', { text: first }),
   el('p', { className: 'if-wide', text: second }), el('p', { className: 'if-narrow', text: SITE.introNarrow }),
+  el('p', { children: [SITE.why.text, el('a', { href: SITE.why.url, text: SITE.why.post })] }),
   live.el, still(), taskbar(),
 );
 document.querySelector('nav').append(...[...FEATURES, MORE, BUILD].map(({ id, title }) => el('a', { href: `#${id}`, text: title })));

@@ -4,6 +4,8 @@ Small apps I built for myself, with AI, and how to build your own version of the
 
 There's nothing to download here. For a personal tool, it's often easier to have your own AI build something that fits you than to use something that fits me. So each app has a live demo that you can click around in, and a guide for you and your AI: what the app does, what I decided and why, and what went wrong on the way.
 
+I wrote about the reasons in [The case for building your own app in the age of AI](https://www.gsarigiannidis.gr/the-case-for-building-your-own-app-in-the-age-of-ai/).
+
 ## tmuxxx
 
 A Windows app for running many Claude Code sessions at once, on top of tmux.

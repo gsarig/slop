@@ -38,6 +38,10 @@ body {
   user-select: none;
 }
 
+#titlebar .name {
+  margin-left: 8px;
+}
+
 #titlebar .buttons {
   display: flex;
   margin-left: auto;

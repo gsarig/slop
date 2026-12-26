@@ -47,7 +47,7 @@ async function wide({ open, shot, ok, sleep }) {
   ok('title and heading', await page.title() === SITE.name && await page.locator('h1').innerText() === SITE.name);
   ok('the app\'s title bar', await live.locator('#titlebar .name').innerText() === SITE.name);
   ok('no picture in the app\'s place', !await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/app.jpg'))));
-  ok('two intro lines', await page.locator('header p:visible').count() === 2);
+  ok('two intro lines and the post', await page.locator('header p:visible').count() === 3 && await page.locator('header p a').getAttribute('href') === SITE.why.url);
   ok('the Work report shows', await live.frameLocator('.pv-frame').locator('.card').count() === 5);
   ok('no scroll bar in the app', !await scrollers(page), await scrollers(page));
   const menu = await page.locator('nav a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));

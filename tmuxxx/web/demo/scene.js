@@ -124,6 +124,16 @@ export const PANES = {
       { say: 'Both broken links point at a chapter that was renamed. The export keeps the old name in its notes, so I\'m fixing it there.' },
     ],
   },
+  '%16': {
+    kind: 'claude', profile: 'deepseek', name: 'publishing-house: proofreader',
+    model: 'DeepSeek V4 Pro', effort: '', ctx: 12, folder: '/home/demo/publishing-house', mode: 'working', verb: 'Proofreading', busyFor: 95,
+    header: header({ name: 'publishing-house', branch: 'feature/epub-check' }),
+    log: [
+      { user: 'Proofread the sample story. Only list what\'s wrong, don\'t fix it' },
+      { tool: 'Read', arg: 'sample/story.md', out: ['Read 312 lines'] },
+      { say: 'Four so far: two missing commas, a "the the" and a quote that never closes. Two chapters to go.' },
+    ],
+  },
   '%1': {
     kind: 'claude', profile: 'work', name: 'Memento Mori: countdown calendar', platform: WORDPRESS,
     model: 'Opus 5.6', effort: 'high', ctx: 46, folder: '/home/demo/memento-mori', mode: 'working', verb: 'Building', busyFor: 134,
@@ -241,6 +251,21 @@ export const PANES = {
     kind: 'shell', name: 'obsidian-sentinel', prompt: '~/obsidian-sentinel',
     lines: [{ typed: 'git branch' }, { text: '  fix/background-tabs' }, { text: '* feature/reset-first-open', green: true }, { text: '  main' }],
   },
+  '%15': {
+    kind: 'claude', profile: 'personal', name: 'publishing-house: beta reader', platform: '',
+    model: 'Opus 5.6', effort: 'medium', ctx: 21, folder: '/home/demo/publishing-house', mode: 'idle',
+    header: header({ name: 'publishing-house', branch: 'feature/epub-check' }),
+    log: [
+      { user: 'Try the beta reader on the sample story' },
+      { tool: 'Read', arg: 'sample/story.md', out: ['Read 312 lines'] },
+      { say: 'It read the story as someone who picks it up for the first time. The opening works, but two things stopped it: the lighthouse keeper has two names, and the storm ends between two paragraphs.' },
+      { done: 'Worked for 3m 40s' },
+    ],
+  },
+  '%17': {
+    kind: 'shell', name: 'publishing-house', prompt: '~/publishing-house',
+    lines: [{ typed: 'git status --short' }, { text: ' M tools/export.py' }, { text: '?? sample.epub' }],
+  },
   '%8': {
     kind: 'shell', name: 'scratch', prompt: '~', floating: true,
     lines: [{ text: 'A floating shell: drag its header to move it, its edges to resize it.', grey: true }],
@@ -252,7 +277,8 @@ export const PANES = {
 export const DROP_FOLDER = 'C:\\Users\\demo\\Downloads\\';
 
 // How a tab's panes sit: `split` is the first pane's share of the room, `dir`
-// h for side by side and v for one above the other. A hub tab holds one
+// h for side by side and v for one above the other; more than two panes share
+// it evenly. A hub tab holds one
 // orchestrator, with its report (reports/<page>.html) pinned beside it; a tab
 // with no panes shows once a session opens in it, or a feature starts there.
 export const TABS = [
@@ -264,7 +290,7 @@ export const TABS = [
   { id: '@7', name: 'ACME', panes: [] },
   { id: '@3', name: 'OpenStreetMap', panes: ['%5'], dir: 'h', split: 0.5 },
   { id: '@4', name: 'Sentinel', panes: ['%6', '%7'], dir: 'h', split: 0.62 },
-  { id: '@8', name: 'publishing-house', panes: ['%14'] },
+  { id: '@8', name: 'publishing-house', panes: ['%14', '%15', '%16', '%17'] },
 ];
 
 // The panes visited before the page opened, the oldest first.
@@ -334,6 +360,8 @@ index 3f1c2aa..9b04e71 100644
   '%2': { repo: '/home/demo/memento-mori-1', patch: '' },
   '%11': { repo: '/home/demo/acme', patch: '' },
   '%14': { repo: '/home/demo/publishing-house', patch: '' },
+  '%15': { repo: '/home/demo/publishing-house', patch: '' },
+  '%16': { repo: '/home/demo/publishing-house', patch: '' },
   '%3': { repo: '/home/demo/skynet', patch: '' },
 };
 

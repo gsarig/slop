@@ -22,4 +22,7 @@ export default async ({ page, shot, ok, sleep }) => {
   ok('card click jumps', (await tab('Skynet').getAttribute('class')).includes('current') && !(await page.locator('.panel').isVisible()));
   await tab('OpenStreetMap').click(); await sleep(400); await shot('h4-osm');
   await tab('publishing-house').click(); await sleep(400); await shot('h5-deepseek');
+  const four = await Promise.all(['%14', '%15', '%16', '%17'].map((id) => page.locator(`.frame[data-pane="${id}"]`).boundingBox()));
+  const [a, b, c, d] = four;
+  ok('four panes, two by two', a.x === b.x && c.x === d.x && a.y === c.y && b.y === d.y && a.x < c.x && a.y < b.y && Math.abs(a.width - c.width) < 20 && Math.abs(a.height - b.height) < 60, JSON.stringify(four));
 };

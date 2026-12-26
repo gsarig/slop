@@ -152,9 +152,18 @@ export class DemoSession {
     if (!b) {
       rest = [leaf(a)];
     } else if (tab.panes.length > 2) {
-      // Equal columns, one cell between two of them, the last one to the edge.
-      const each = Math.floor((w + 1) / tab.panes.length);
-      rest = tab.panes.map((id, i, { length }) => leaf(id, { x: x + i * each, w: i < length - 1 ? each - 1 : w - i * each }));
+      // Equal columns of two panes, one cell between two of them, the last one
+      // to the edge; the first pane has a column to itself when the count is odd.
+      const ids = [...tab.panes];
+      const columns = Math.ceil(ids.length / 2);
+      const each = Math.floor((w + 1) / columns);
+      const half = Math.floor((h - 1) / 2);
+      rest = Array.from({ length: columns }, (_, i) => {
+        const box = { x: x + i * each, w: i < columns - 1 ? each - 1 : w - i * each };
+        if (!i && ids.length % 2) return leaf(ids.shift(), box);
+        const [top, bottom] = ids.splice(0, 2);
+        return { kind: 'v', y: 0, h, ...box, children: [leaf(top, { ...box, h: half }), leaf(bottom, { ...box, y: half + 1, h: h - 1 - half })] };
+      });
     } else if (tab.dir === 'h') {
       const first = Math.round(tab.split * (w - 1));
       rest = [leaf(a, { w: first }), leaf(b, { x: x + first + 1, w: w - 1 - first })];
@@ -250,7 +259,7 @@ export class DemoSession {
       panes: this._placed(tab, solo, state.tree, active),
       empty: placeholder ? { id: placeholder, hub: false } : null,
       sidebars: [{ id: SIDE, left: 0, top: 0, width: state.tree.children[0].w, height: state.tree.h }],
-      // Equal columns (_tree) have no share to drag.
+      // More than two panes share the room evenly (_tree), with nothing to drag.
       dividers: solo || tab.panes.length > 2 ? [] : listDividers(state.tree).filter((d) => d.path.length || d.index > 0),
       tab: state,
       activePane: this._sessionOf(active),

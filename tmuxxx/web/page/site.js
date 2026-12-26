@@ -25,6 +25,12 @@ export const SITE = {
   ],
   // In a narrow window, in place of the second line.
   introNarrow: 'The app itself isn\'t public. This is its real interface, running on made-up sessions. On a wider screen you can click around in it.',
+  // The intro's last line, and the post it links to.
+  why: {
+    text: 'Why I built my own: ',
+    post: 'The case for building your own app in the age of AI',
+    url: 'https://www.gsarigiannidis.gr/the-case-for-building-your-own-app-in-the-age-of-ai/',
+  },
   madeBy: 'Made by Giorgos Sarigiannidis.',
   // One with an icon also stands at the top.
   links: [
