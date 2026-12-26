@@ -1,5 +1,6 @@
 // Written by build/record.mjs: each picture's width and height in the app.
 export const SIZES = {
+  'app': [1540, 1320],
   'sidebar': [320, 896],
   'orchestrators': [1720, 980],
   'panes': [1720, 980],

@@ -75,13 +75,22 @@ function buildYourOwn({ id, title, text, prompt, copy, copied, link }) {
   });
 }
 
+// The app as it opens, for a window too narrow to run it; a tap opens the
+// picture by itself, to zoom in. Lazy, so a wide window never loads it.
+function still() {
+  const [width, height] = SIZES.app;
+  const img = el('img', { loading: 'lazy', alt: SITE.stillAlt, width, height });
+  img.src = 'clips/app.jpg';
+  return el('a', { className: 'still if-narrow', href: 'clips/app.jpg', children: [img] });
+}
+
 const [first, second] = SITE.intro;
 const live = new LiveApp();
 document.title = SITE.name;
 document.querySelector('header').append(
   el('h1', { text: SITE.name }), el('p', { text: first }),
   el('p', { className: 'if-wide', text: second }), el('p', { className: 'if-narrow', text: SITE.introNarrow }),
-  live.el,
+  live.el, still(),
 );
 document.querySelector('nav').append(...[...FEATURES, MORE, BUILD].map(({ id, title }) => el('a', { href: `#${id}`, text: title })));
 document.querySelector('main').append(

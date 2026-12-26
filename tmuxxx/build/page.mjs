@@ -46,6 +46,7 @@ async function wide({ open, shot, ok, sleep }) {
 
   ok('title and heading', await page.title() === SITE.name && await page.locator('h1').innerText() === SITE.name);
   ok('the app\'s title bar', await live.locator('#titlebar .name').innerText() === SITE.name);
+  ok('no picture in the app\'s place', !await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/app.jpg'))));
   ok('two intro lines', await page.locator('header p:visible').count() === 2);
   ok('the Work report shows', await live.frameLocator('.pv-frame').locator('.card').count() === 5);
   ok('no scroll bar in the app', !await scrollers(page), await scrollers(page));
@@ -206,6 +207,7 @@ async function narrow({ open, shot, ok, sleep }, width, canPlay) {
   const asked = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name));
   const unwanted = asked.filter((name) => /live\.html|\.ttf$/.test(name));
   ok(`${width}: no app, no terminal font`, asked.length > 3 && !unwanted.length, unwanted.join(' '));
+  ok(`${width}: a picture of the app`, await page.locator('.still img').evaluate((i) => i.decode().then(() => i.naturalWidth > 1500 && i.getBoundingClientRect().width > 300)));
   ok(`${width}: no button`, await page.locator('.shown .try:visible').count() === 0);
   ok(`${width}: the prompt can be copied`, await page.locator(`#${BUILD.id} .try`).isVisible());
   await shot(`p-${width}-build`, page.locator(`#${BUILD.id}`));

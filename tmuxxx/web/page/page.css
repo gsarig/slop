@@ -108,6 +108,13 @@ header > :is(h1, p) {
   transform-origin: 0 0;
 }
 
+.still img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 24px;
+}
+
 .narrow :is(.live, .shown .try) {
   display: none;
 }

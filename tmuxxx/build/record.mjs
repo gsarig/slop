@@ -1,5 +1,6 @@
 // Clip recorder: plays features in the demo and writes web/clips/<id>.mp4 with
 // its first picture, <id>.jpg, or only the picture for a feature that is one.
+// `app` is the app as it opens, which a narrow window shows in place of it.
 // The only file that knows ffmpeg. film.mjs takes the frames.
 //
 //   record.mjs [id ...]     all features by default
@@ -20,6 +21,8 @@ import { play, settled } from './play.mjs';
 
 const CLIPS = fileURLToPath(new URL('../web/clips/', import.meta.url));
 const WINDOW = { width: 1720, height: 980 };
+const APP = { id: 'app', picture: true, window: { width: 1540, height: 1320 } };
+const ALL = [APP, ...FEATURES];
 const MAX_WIDTH = 1920;
 const SCALE = 2;
 const FPS = 60;
@@ -64,8 +67,8 @@ async function clip(page, feature, box) {
 async function record(feature) {
   // A bigger app is a smaller window drawn at a larger scale, as the app's
   // own zoom makes it.
-  const { id, scale = 1, live = 'live.html' } = feature;
-  const size = { width: Math.round(WINDOW.width / scale), height: Math.round(WINDOW.height / scale) };
+  const { id, scale = 1, live = 'live.html', window = WINDOW } = feature;
+  const size = { width: Math.round(window.width / scale), height: Math.round(window.height / scale) };
   const browser = await start({ ...size, scale: SCALE * scale });
   try {
     const page = await browser.open(`/${live}?at=${id}`, {}, Film.prepare);
@@ -89,8 +92,8 @@ async function record(feature) {
 }
 
 const ids = process.argv.slice(2);
-const unknown = ids.filter((id) => !FEATURES.some((f) => f.id === id));
+const unknown = ids.filter((id) => !ALL.some((f) => f.id === id));
 if (unknown.length) throw new Error(`no such feature: ${unknown.join(', ')}`);
-for (const feature of FEATURES) if (!ids.length || ids.includes(feature.id)) await record(feature);
-const lines = FEATURES.filter((f) => SIZES[f.id]).map((f) => `  '${f.id}': [${SIZES[f.id].join(', ')}],\n`);
+for (const feature of ALL) if (!ids.length || ids.includes(feature.id)) await record(feature);
+const lines = ALL.filter((f) => SIZES[f.id]).map((f) => `  '${f.id}': [${SIZES[f.id].join(', ')}],\n`);
 writeFileSync(join(CLIPS, 'sizes.js'), `// Written by build/record.mjs: each picture's width and height in the app.\nexport const SIZES = {\n${lines.join('')}};\n`);

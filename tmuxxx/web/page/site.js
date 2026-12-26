@@ -24,7 +24,7 @@ export const SITE = {
     'The app itself isn\'t public. This is its real interface, running on made-up sessions, so go ahead and click around.',
   ],
   // In a narrow window, in place of the second line.
-  introNarrow: 'The app itself isn\'t public. These clips show its real interface, running on made-up sessions. On a wider screen you can click around in it.',
+  introNarrow: 'The app itself isn\'t public. This is its real interface, running on made-up sessions. On a wider screen you can click around in it.',
   madeBy: 'Made by Giorgos Sarigiannidis.',
   links: [
     { text: 'Website', url: 'https://gsarigiannidis.gr' },
@@ -32,6 +32,7 @@ export const SITE = {
     { text: 'The code for this page', url: `${REPO}/tree/main/tmuxxx` },
   ],
   liveTitle: 'The app, live',
+  stillAlt: 'The app\'s window: a sidebar with every session, the Work session and the report beside it.',
   tryLive: 'Try it live',
   play: 'Play the clip',
   pause: 'Pause the clip',
