@@ -19,12 +19,15 @@ export const BUILD = {
 
 export const SITE = {
   name: 'tmuxxx',
-  intro: [
-    'A Windows app for running many Claude Code sessions at once, on top of tmux. I built it for my own daily work.',
-    'The app itself isn\'t public. This is its real interface, running on made-up sessions, so go ahead and click around.',
-  ],
-  // In a narrow window, in place of the second line.
-  introNarrow: 'The app itself isn\'t public. This is its real interface, running on made-up sessions. On a wider screen you can click around in it.',
+  intro: 'A Windows app for running many Claude Code sessions at once, on top of tmux. I built it for my own daily work.',
+  // The second line: its link leads to the section above, and its end differs
+  // in a narrow window.
+  notPublic: {
+    text: 'The app itself isn\'t public, but you can ',
+    link: 'build your own',
+    wide: '. This is its real interface, running on made-up sessions, so go ahead and click around.',
+    narrow: '. This is its real interface, running on made-up sessions. On a wider screen you can click around in it.',
+  },
   // The intro's last line, and the post it links to.
   why: {
     text: 'Why I built my own: ',
@@ -35,8 +38,7 @@ export const SITE = {
   // One with an icon also stands at the top.
   links: [
     { text: 'Website', url: 'https://gsarigiannidis.gr', icon: 'page/website.svg' },
-    { text: 'GitHub', url: 'https://github.com/gsarig', icon: 'page/github.svg' },
-    { text: 'The code for this page', url: `${REPO}/tree/main/tmuxxx` },
+    { text: 'The code for this page', url: `${REPO}/tree/main/tmuxxx`, icon: 'page/github.svg' },
   ],
   liveTitle: 'The app, live',
   stillAlt: 'The app\'s window: a sidebar with every session, the Work session and the report beside it.',

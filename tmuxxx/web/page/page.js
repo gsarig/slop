@@ -86,13 +86,15 @@ function still() {
   return el('a', { className: 'still if-narrow', href: 'clips/app.jpg', children: [img] });
 }
 
-const [first, second] = SITE.intro;
+const notPublic = (className, end) => el('p', {
+  className, children: [SITE.notPublic.text, el('a', { href: `#${BUILD.id}`, text: SITE.notPublic.link }), end],
+});
 const live = new LiveApp();
 document.title = SITE.name;
 const icons = SITE.links.filter(({ icon }) => icon).map(({ text, url, icon }) => el('a', { href: url, title: text, children: [el('img', { src: icon, alt: text })] }));
 document.querySelector('header').append(
-  el('div', { className: 'top', children: [el('h1', { text: SITE.name }), el('div', { children: icons })] }), el('p', { text: first }),
-  el('p', { className: 'if-wide', text: second }), el('p', { className: 'if-narrow', text: SITE.introNarrow }),
+  el('div', { className: 'top', children: [el('h1', { text: SITE.name }), el('div', { children: icons })] }), el('p', { text: SITE.intro }),
+  notPublic('if-wide', SITE.notPublic.wide), notPublic('if-narrow', SITE.notPublic.narrow),
   el('p', { children: [SITE.why.text, el('a', { href: SITE.why.url, text: SITE.why.post })] }),
   live.el, still(), taskbar(),
 );

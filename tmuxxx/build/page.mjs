@@ -47,7 +47,7 @@ async function wide({ open, shot, ok, sleep }) {
   ok('title and heading', await page.title() === SITE.name && await page.locator('h1').innerText() === SITE.name);
   ok('the app\'s title bar', await live.locator('#titlebar .name').innerText() === SITE.name);
   ok('no picture in the app\'s place', !await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/app.jpg'))));
-  ok('two intro lines and the post', await page.locator('header p:visible').count() === 3 && await page.locator('header p a').getAttribute('href') === SITE.why.url);
+  ok('two intro lines and the post', await page.locator('header p:visible').count() === 3 && JSON.stringify(await page.locator('header p a:visible').evaluateAll((all) => all.map((a) => a.getAttribute('href')))) === JSON.stringify([`#${BUILD.id}`, SITE.why.url]));
   ok('the Work report shows', await live.frameLocator('.pv-frame').locator('.card').count() === 5);
   ok('no scroll bar in the app', !await scrollers(page), await scrollers(page));
   const menu = await page.locator('nav a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
@@ -62,7 +62,7 @@ async function wide({ open, shot, ok, sleep }) {
   ok('the guide is linked last', menu.at(-1) === `#${BUILD.id}` && await build.locator('p a').getAttribute('href') === BUILD.link.url && BUILD.prompt.includes(BUILD.link.url));
   ok('made by', (await page.locator('footer').innerText()).startsWith(SITE.madeBy) && await page.locator('footer a').count() === SITE.links.length);
   const icons = await page.locator('.top a img').evaluateAll((all) => all.map((i) => [i.alt, i.parentElement.href, i.naturalWidth > 0]));
-  ok('website and GitHub at the top', icons.length === 2 && icons.every(([alt, href, drawn]) => alt && href.startsWith('https://') && drawn), JSON.stringify(icons));
+  ok('website and code at the top', icons.length === 2 && icons.every(([alt, href, drawn]) => alt && href.startsWith('https://') && drawn), JSON.stringify(icons));
   ok('the taskbar\'s icons', await page.locator('.taskbar img').evaluateAll((all) => all.length === 9 && all.every((i) => i.naturalWidth > 0)));
   ok('a button per clip, none for a picture', await page.locator('.shown .try').count() === CLIPS.length && await page.locator('section:has(.pictures) .try').count() === 0);
   await page.locator(`#${MORE.id} .to-top`).click();
