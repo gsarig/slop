@@ -1,0 +1,48 @@
+/* The shared look of the report pages (body class `report`), loaded after theme.css. The
+   page fills the app's panel, so it has no width cap and no margin, and it takes the
+   panel's island colours. Text is not selectable: a press in the report hands the keyboard
+   back to the hub pane, where a Ctrl+C would reach Claude as an interrupt. */
+
+.report {
+  --island: #2b2d30;
+  --chip: #34363b;
+  --card: #323439;
+  --col: #26282b;
+  --line: #3a3c41;
+  --rule: #3d3f45;
+  --bar: #45474d;
+  --text: #dfe1e5;
+  --muted: #8c8f96;
+  --dim: #5a5d63;
+  --ok: #5fb97a;
+  --warn: #e5b44f;
+  --info: #6b9bf2;
+  --alert: #d9807f;
+  --work: #f49ac1;
+  max-width: none;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--island);
+  color: var(--text);
+  font: 12.5px "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.report svg.i { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.warnings { color: var(--warn); font-size: 11.5px; }
+.warnings summary { cursor: default; }
+.warnings li { color: var(--muted); }
+
+/* A line whose click copies it: "Copied" stands in for its date for a second. */
+.it { display: flex; gap: 8px; padding: 5px 7px; margin: 0 -7px; border-radius: 6px; cursor: pointer; line-height: 1.35; }
+.it:hover { background: #3f4248; }
+.it .t { font-weight: 500; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dt { color: var(--muted); white-space: nowrap; font-size: 11.5px; }
+.dt .pj { color: var(--c, var(--muted)); }
+.it.copied .dt { color: var(--ok); }
+.fold { color: var(--muted); padding-top: 7px; border-top: 1px solid var(--line); margin-top: 7px; }

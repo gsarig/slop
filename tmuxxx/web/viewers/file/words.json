@@ -1,0 +1,12 @@
+{
+  "properties": "Properties",
+  "cut": "Showing the first {size} of this file. \"{button}\" opens the whole file.",
+  "missing": "File not found: {path}",
+  "failed": "This file could not be read ({reason}).",
+  "noFolder": "\"{path}\" is relative, and this pane's folder could not be read.",
+  "loading": "Loading…",
+  "diagramFailed": "This diagram could not be drawn: {message}",
+  "diagramFull": "Fill the panel",
+  "diagramBack": "Back to the note (Esc)",
+  "kib": "{n} KiB"
+}

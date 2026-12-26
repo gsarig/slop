@@ -1,0 +1,62 @@
+{
+  "subtitle": "{repo} · {files} files, +{added} −{deleted}",
+  "subtitleOne": "{repo} · 1 file, +{added} −{deleted}",
+  "reading": "Reading the diff…",
+  "refreshing": "Refreshing…",
+  "nothing": "Nothing to review.",
+  "comparing": {
+    "uncommitted": "Comparing: everything uncommitted against HEAD",
+    "uncommittedNoCommit": "Comparing: everything uncommitted (no commit yet)",
+    "branch": "Comparing: {base}...{head}",
+    "last": "Comparing: the last commit, {hash} {subject}",
+    "staged": "Comparing: staged changes",
+    "unstaged": "Comparing: unstaged working-tree changes",
+    "revsOne": "Comparing: {a} against the working tree",
+    "revsRange": "Comparing: {a}",
+    "revsTwo": "Comparing: {a} {b}"
+  },
+  "notesMore": "…",
+  "notes": {
+    "unstagedNotIncluded": "{count} tracked file(s) have unstaged changes not included.",
+    "untrackedNotIncluded": "{count} untracked file(s) not included.",
+    "untrackedNotShown": "{count} untracked file(s) not shown (over 1 MiB, or past the first 200): {paths}"
+  },
+  "generated": "Generated: {time}",
+  "errors": {
+    "notRepo": "Not a git repository: {text}",
+    "git": "git: {text}",
+    "pane": "The pane {text} is gone.",
+    "badWords": "Not a comparison: {text}",
+    "read": "Could not read the file: {text}",
+    "usage": "The diff viewer's git script was called wrongly ({text}).",
+    "timeout": "git took too long.",
+    "job": "The diff could not be read: {text}",
+    "scripts": "The diff viewer's scripts could not be loaded: {text}",
+    "diff2html": "The diff could not be drawn: {text}"
+  },
+  "loadDiff": "Load diff",
+  "loading": "Loading…",
+  "bigNote": "Large diff not shown: +{added} −{deleted}, {size}.",
+  "loadFailed": "Could not load this diff: {text}",
+  "toggleFile": "Toggle file diff",
+  "viewGroup": "Diff view",
+  "unified": "Unified",
+  "split": "Split",
+  "overall": "Overall summary",
+  "notExplained": "Not explained yet",
+  "explain": "Explain",
+  "explainAsk": "Explain {count} files? Each is one Claude call.",
+  "cancel": "Cancel",
+  "explaining": "Explaining {done} of {total}…",
+  "callsLine": "{calls} explanation call(s) by {models} · {in} in / {out} out tokens",
+  "callsCost": " · ≈${cost} list price",
+  "noClaude": "No Claude session in this pane.",
+  "explanation": {
+    "explaining": "Explaining…",
+    "skipped": "explanation skipped ({reason})",
+    "notLoaded": "explanation skipped (diff not loaded)",
+    "unavailable": "explanation unavailable",
+    "aborted": "explanations aborted after {failed} failures"
+  },
+  "partial": "partial, file is large"
+}

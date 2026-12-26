@@ -1,0 +1,19 @@
+WEBVTT
+
+00:01.300 --> 00:06.300 line:92%
+«πήγαινε» (go): every session and tab gets a number.
+
+00:07.200 --> 00:12.600 line:92%
+«πήγαινε three» (go three): straight to number 3, where Claude has a question.
+
+00:13.400 --> 00:20.200 line:92%
+«διάλεξε two» (choose two): picks the second answer.
+
+00:22.000 --> 00:28.500 line:92%
+“slash clear”: types /clear and sends it.
+
+00:30.000 --> 00:40.500 line:92%
+“slash exit”: counts down, then closes Claude and its shell.
+
+00:42.800 --> 00:50.500 line:92%
+«πήγαινε off switch»: goes to the session with those words in its title.

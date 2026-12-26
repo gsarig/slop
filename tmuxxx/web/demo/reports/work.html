@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- The Work report with invented data, shown beside the Work orchestrator in the page
+     viewer's sandboxed frame. In the app a program writes this page from real files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Work report</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="report-kit.css">
+<link rel="stylesheet" href="work-report.css">
+</head>
+<body class="report work-report">
+  <div class="warnings" id="warnings" hidden></div>
+  <section class="now" id="now"></section>
+  <section class="weekline" id="week"></section>
+  <section class="board" id="board"></section>
+  <section class="blk ts" id="timesheet"></section>
+  <div class="calrow">
+    <section class="blk cal" id="today"></section>
+    <section class="blk ag" id="coming" hidden></section>
+    <section class="blk" id="backlog"></section>
+  </div>
+<script src="work-text.js"></script>
+<script src="dates.js"></script>
+<script src="work-data.js"></script>
+<script src="report-kit.js"></script>
+<script src="work-report.js"></script>
+</body>
+</html>

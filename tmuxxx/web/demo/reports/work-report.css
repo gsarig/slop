@@ -1,0 +1,117 @@
+/* The Work report. Loaded after report-kit.css, the look it shares. */
+
+/* Project colours: one rule per project name; any other project keeps the neutral --c. */
+.work-report { --c: #6b8a8f; }
+.p-mementomori { --c: #e9a37a; }
+.p-skynet { --c: #7fb5e8; }
+.p-acme { --c: #8fc7a8; }
+
+.now { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px; }
+.box { background: var(--chip); border-radius: 10px; padding: 9px 12px; display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.box .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+.box .ic svg.i { width: 17px; height: 17px; }
+.box .ic.call { background: #2a3550; color: var(--info); }
+.box .ic.top { background: #4a2f3c; color: var(--work); }
+.box .ic.gap { background: #4a4128; color: var(--warn); }
+.box > div { min-width: 0; }
+.box .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.box .v { font-size: 16px; font-weight: 600; margin-top: 1px; line-height: 1.25; overflow-wrap: anywhere; }
+.box .s { color: var(--muted); font-size: 11.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.box .s .pj { color: var(--c); }
+
+.weekline { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 5px 12px; color: var(--muted); font-size: 12px; }
+.weekline b { color: var(--text); }
+.weekline .src { font-size: 10.5px; color: var(--dim); text-align: right; }
+.weekline .src.stale { color: var(--warn); }
+.wkbar { grid-column: 1 / -1; grid-row: 2; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; display: flex; }
+.wkbar i { height: 100%; }
+.wkbar .done { background: var(--ok); }
+.wkbar .doing { background: var(--info); }
+
+.board { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: start; }
+.col { background: var(--col); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.ch { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 2px 4px 4px; }
+.ch .cnt { background: var(--chip); color: var(--text); border-radius: 9px; padding: 0 7px; font-size: 11px; letter-spacing: 0; }
+.ch .ord { flex-basis: 100%; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 10.5px; color: var(--dim); }
+.empty { color: var(--dim); font-size: 11.5px; padding: 2px 4px; }
+.card { background: var(--card); border-radius: 8px; padding: 8px 10px 8px 11px; border-left: 3px solid var(--c); display: flex; flex-direction: column; gap: 3px; }
+.card.click, .w.click { cursor: pointer; }
+.card.click:hover, .w.click:hover { filter: brightness(1.12); }
+.card .top { display: flex; align-items: center; gap: 6px; }
+.card .proj { color: var(--c); font-size: 11.5px; font-weight: 500; }
+.card .flag { color: var(--work); display: inline-flex; }
+.card .flag svg.i { width: 13px; height: 13px; fill: var(--work); stroke: var(--work); }
+.card .tt { font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.card .next, .card .note { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.card .why { color: var(--dim); font-size: 10.5px; }
+.card.flagged { box-shadow: inset 0 0 0 1px #4a3a42; }
+/* A deadline: red within 2 days (overdue included), amber within 5, as work-report.js decides. */
+.due { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.card .due { margin-left: auto; }
+.w .due { grid-column: 2; text-align: right; }
+.due.amber { color: var(--warn); }
+.due.red { color: var(--alert); font-weight: 600; }
+.life { display: flex; gap: 2px; margin-top: 2px; }
+.life i { flex: 1; height: 4px; border-radius: 2px; background: var(--bar); }
+.life i.done { background: var(--ok); }
+.life i.current { background: var(--info); }
+.life i.skipped { background: transparent; box-shadow: inset 0 0 0 1px var(--bar); }
+.w { background: var(--card); border-radius: 7px; padding: 6px 9px 6px 10px; border-left: 3px solid var(--c); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12px; }
+.w .n { grid-column: 1 / -1; font-weight: 600; font-size: 12.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.w .who { color: var(--muted); font-size: 11.5px; }
+.w .age { font-size: 11.5px; color: var(--muted); text-align: right; white-space: nowrap; }
+
+.blk { background: var(--chip); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.bh { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; white-space: nowrap; }
+.bh .src { margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 10.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.bh .src.stale { color: var(--warn); }
+.none { color: var(--dim); font-size: 12px; }
+
+.tsum { display: flex; gap: 16px; color: var(--muted); font-size: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+.tsum b { color: var(--text); }
+.ts table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ts th { background: none; font-weight: 600; color: var(--muted); font-size: 11px; text-align: center; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.ts th small { display: block; font-weight: 400; color: var(--dim); }
+.ts td { text-align: center; padding: 8px 10px; border-bottom: 1px solid var(--rule); color: var(--ok); vertical-align: middle; }
+.ts td.z { color: var(--dim); }
+.ts .pj { text-align: left; }
+.ts td.pj { color: var(--text); border-left: 3px solid var(--c); padding-left: 8px; }
+.ts td.pj b { font-weight: 600; color: var(--c); }
+.ts tr.plain td.pj { border-left-color: transparent; }
+.ts tr.plain td.pj b { color: var(--text); }
+.ts .tot { text-align: right; color: var(--muted); }
+.ts td.tot b { color: var(--text); }
+.ts tr.sum td { color: var(--text); font-weight: 600; border-bottom: 0; }
+.ts tr.sum td.pj { color: var(--muted); border-left-color: transparent; }
+.ts tr.unl td { border-bottom: 0; color: var(--muted); font-size: 11.5px; }
+.ts tr.unl td.gap { color: var(--warn); }
+.ts tr.unl td.pj { border-left-color: transparent; }
+
+/* "Coming up" (#coming) is built but not shown. To show it, drop its hidden attribute in
+   work.html and give this row a third column. */
+.calrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.day { position: relative; margin-left: 44px; border-left: 1px solid var(--bar); }
+.hr { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
+.hr span { position: absolute; left: -44px; top: -7px; font-size: 10.5px; color: var(--dim); width: 38px; text-align: right; }
+.ev { position: absolute; left: 6px; right: 4px; background: #2f3b3e; border-left: 3px solid var(--c); border-radius: 5px; padding: 2px 7px; overflow: hidden; font-size: 11.5px; line-height: 1.3; }
+.ev b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev span { color: var(--muted); font-size: 10.5px; }
+.ev.past { opacity: .5; }
+.nowline { position: absolute; left: -4px; right: 0; border-top: 2px solid var(--alert); }
+.nowline::before { content: ''; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--alert); }
+.ag { display: flex; flex-direction: column; contain: size; }
+.ag[hidden] { display: none; }
+.uplist { overflow: auto; padding-right: 4px; flex: 1; min-height: 0; }
+.uph { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 2px 0 4px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.ui { display: flex; gap: 10px; padding: 5px 0 5px 9px; border-left: 3px solid var(--c); margin: 5px 0; background: #2f3136; border-radius: 0 6px 6px 0; }
+.ui .t { width: 42px; flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ui .t small { display: block; font-weight: 400; color: var(--dim); font-size: 10.5px; }
+.ui .n { min-width: 0; }
+.ui .n b { display: block; font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.ui .n small { color: var(--muted); font-size: 11px; }
+#backlog .bh svg.i { color: #e5c97a; }
+
+@media (max-width: 760px) {
+  .now, .board, .calrow { grid-template-columns: 1fr; }
+  .ag { contain: none; }
+}

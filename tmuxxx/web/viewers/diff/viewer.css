@@ -1,0 +1,748 @@
+/* The diff viewer (viewer.js, page.js): the diff page's own styles, scoped to
+   the panel body (.viewer-diff), then the diff page restyled onto the
+   app's theme: its colours, fonts and sizes are the app's own variables
+   (app.css, theme.js), the terminal's palette as --term-*, and the code in
+   the panes' font at the settings' size and weight. diff2html's own sheet
+   comes first. */
+@import url('../../vendor/diff2html.min.css');
+
+/* ---- the diff page's styles, scoped ---------------------------------------- */
+
+/* The diff page's variables, mapped onto the theme. */
+.viewer-diff {
+  --dr-callout-bg: var(--raise);
+  --dr-callout-border: var(--line);
+  --dr-callout-text: var(--text);
+  --dr-callout-skip-bg: var(--raise);
+  --dr-callout-skip-border: var(--warn);
+  --dr-callout-fail-bg: var(--raise);
+  --dr-callout-fail-border: var(--bad);
+  --dr-badge-bg: var(--chip);
+  --dr-badge-text: var(--muted);
+  --dr-hl-keyword: var(--term-magenta);
+  --dr-hl-entity: var(--term-blue);
+  --dr-hl-constant: var(--term-yellow);
+  --dr-hl-string: var(--term-green);
+  --dr-hl-variable: var(--term-cyan);
+  --dr-hl-comment: var(--muted);
+  --dr-hl-tag: var(--term-red);
+  /* The panel body is the diff page's body: it scrolls, and its
+     height and width are what the sticky file list and the stacked layout
+     go by (a container, since the window is wider than the panel). */
+  container: viewer-diff / size;
+  padding: 4px 12px 12px;
+  font-family: var(--font-ui);
+  scrollbar-width: thin;
+  scrollbar-color: var(--term-scrollbar-slider-background) transparent;
+}
+
+.viewer-diff .diff-review-callout {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--dr-callout-border);
+  border-left-width: 4px;
+  border-radius: 0 6px 6px 0;
+  background: var(--dr-callout-bg);
+  color: var(--dr-callout-text);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.viewer-diff .diff-review-callout--explained,
+.viewer-diff .diff-review-callout--explaining {
+  border-left-color: #58a6ff;
+}
+
+.viewer-diff .diff-review-callout--skipped {
+  background: var(--dr-callout-skip-bg);
+  border-left-color: var(--dr-callout-skip-border);
+  font-style: italic;
+}
+
+.viewer-diff .diff-review-callout--unavailable,
+.viewer-diff .diff-review-callout--aborted {
+  background: var(--dr-callout-fail-bg);
+  border-left-color: var(--dr-callout-fail-border);
+  font-style: italic;
+}
+
+.viewer-diff .diff-review-callout__text {
+  display: inline;
+}
+
+.viewer-diff .diff-review-callout__badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--dr-badge-bg);
+  color: var(--dr-badge-text);
+  font-size: 11px;
+  font-style: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.viewer-diff .diff-review-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--dr-callout-border);
+  border-radius: 6px;
+  background: var(--dr-callout-bg);
+  color: var(--dr-callout-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.viewer-diff .diff-review-banner__icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: #58a6ff;
+}
+
+.viewer-diff .diff-review-banner__body {
+  min-width: 0;
+}
+
+.viewer-diff .diff-review-banner__mode {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.viewer-diff .diff-review-banner__note {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--dr-badge-text);
+  word-break: break-word;
+}
+
+.viewer-diff .diff-review-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.viewer-diff .diff-review-layout[hidden] {
+  display: none;
+}
+
+.viewer-diff .diff-review-view-switch {
+  display: inline-flex;
+  margin: 0 0 16px 0;
+  border: 1px solid var(--dr-callout-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.viewer-diff .diff-review-view-switch[hidden] {
+  display: none;
+}
+
+.viewer-diff .diff-review-view-switch__btn {
+  padding: 6px 14px;
+  border: none;
+  background: var(--dr-callout-bg);
+  color: var(--dr-callout-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.viewer-diff .diff-review-view-switch__btn + .diff-review-view-switch__btn {
+  border-left: 1px solid var(--dr-callout-border);
+}
+
+.viewer-diff .diff-review-view-switch__btn[aria-pressed='true'] {
+  background: #58a6ff;
+  color: #ffffff;
+}
+
+.viewer-diff .diff-review-view-switch__btn:hover:not([aria-pressed='true']) {
+  background: var(--dr-badge-bg);
+}
+
+.viewer-diff .diff-review-layout .d2h-file-list-wrapper {
+  flex: 0 0 auto;
+  width: var(--dr-sidebar-width, 260px);
+  min-width: 180px;
+  max-width: 60%;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100cqh - 32px);
+  overflow-y: auto;
+  margin-bottom: 0;
+}
+
+.viewer-diff .diff-review-layout .d2h-file-switch {
+  display: none;
+}
+
+.viewer-diff .diff-review-layout .d2h-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.viewer-diff .diff-review-resizer {
+  flex: 0 0 20px;
+  align-self: stretch;
+  margin: 0 -20px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.viewer-diff .diff-review-resizer:hover,
+.viewer-diff .diff-review-resizer.is-dragging {
+  background: linear-gradient(to right, transparent 9px, #58a6ff 9px, #58a6ff 11px, transparent 11px);
+}
+
+.viewer-diff.diff-review-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.viewer-diff .d2h-file-list > .diff-review-tree-dir {
+  padding: 0;
+}
+
+.viewer-diff .diff-review-tree-dir > details > summary {
+  padding: 5px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--dr-badge-text);
+  cursor: pointer;
+}
+
+.viewer-diff .diff-review-tree-dir > details > summary:hover {
+  background: var(--dr-badge-bg);
+}
+
+.viewer-diff .diff-review-tree-dir > details > .d2h-file-list {
+  padding-left: 14px;
+}
+
+.viewer-diff .d2h-tag {
+  padding: 2px 6px;
+  margin-left: 8px;
+  border-radius: 3px;
+}
+
+.viewer-diff .d2h-file-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex: 0 0 auto;
+  padding: 7px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dr-badge-text);
+  cursor: pointer;
+}
+
+.viewer-diff .d2h-file-collapse:hover {
+  background: var(--dr-badge-bg);
+}
+
+.viewer-diff .diff-review-collapse-icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s ease;
+}
+
+.viewer-diff .d2h-file-collapse.d2h-selected .diff-review-collapse-icon {
+  transform: rotate(-90deg);
+}
+
+.viewer-diff .diff-review-summary {
+  margin: 0 0 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--dr-callout-border);
+  border-left: 4px solid #58a6ff;
+  border-radius: 0 6px 6px 0;
+  background: var(--dr-callout-bg);
+  color: var(--dr-callout-text);
+}
+
+.viewer-diff .diff-review-summary[hidden] {
+  display: none;
+}
+
+.viewer-diff .diff-review-summary__label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dr-badge-text);
+}
+
+.viewer-diff .diff-review-summary__text {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Long lines wrap, line numbers are ordinary cells that grow with their
+   row, and Split's halves have no sideways scrollbar. */
+.viewer-diff .d2h-code-line-ctn {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.viewer-diff .d2h-file-side-diff {
+  overflow-x: hidden;
+}
+
+/* A hunk header carries git's function-context line, in the left half only,
+   and diff2html keeps it on one line: the left table then grows to fit it
+   and the half (no sideways scroll above) cuts every row of that table. */
+.viewer-diff .d2h-info .d2h-code-line,
+.viewer-diff .d2h-info .d2h-code-side-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.viewer-diff .d2h-code-linenumber,
+.viewer-diff .d2h-code-side-linenumber {
+  position: static;
+  display: table-cell;
+  vertical-align: top;
+}
+
+.viewer-diff .d2h-code-line,
+.viewer-diff .d2h-code-side-line {
+  display: flex;
+  width: auto;
+  padding: 0 0.5em;
+}
+
+.viewer-diff .d2h-code-line-prefix {
+  flex: 0 0 2ch;
+}
+
+.viewer-diff .d2h-code-line-ctn {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.viewer-diff .d2h-files-diff .d2h-code-side-line.d2h-code-side-emptyplaceholder {
+  background-color: transparent;
+}
+
+/* highlight.js's token colours (diff2html ships none). */
+.viewer-diff .hljs-doctag,
+.viewer-diff .hljs-keyword,
+.viewer-diff .hljs-meta .hljs-keyword,
+.viewer-diff .hljs-template-tag,
+.viewer-diff .hljs-template-variable,
+.viewer-diff .hljs-type,
+.viewer-diff .hljs-variable.language_ {
+  color: var(--dr-hl-keyword);
+}
+
+.viewer-diff .hljs-title,
+.viewer-diff .hljs-title.class_,
+.viewer-diff .hljs-title.class_.inherited__,
+.viewer-diff .hljs-title.function_ {
+  color: var(--dr-hl-entity);
+}
+
+.viewer-diff .hljs-attr,
+.viewer-diff .hljs-attribute,
+.viewer-diff .hljs-literal,
+.viewer-diff .hljs-meta,
+.viewer-diff .hljs-number,
+.viewer-diff .hljs-operator,
+.viewer-diff .hljs-variable,
+.viewer-diff .hljs-selector-attr,
+.viewer-diff .hljs-selector-class,
+.viewer-diff .hljs-selector-id,
+.viewer-diff .hljs-section {
+  color: var(--dr-hl-constant);
+}
+
+.viewer-diff .hljs-regexp,
+.viewer-diff .hljs-string,
+.viewer-diff .hljs-meta .hljs-string {
+  color: var(--dr-hl-string);
+}
+
+.viewer-diff .hljs-built_in,
+.viewer-diff .hljs-symbol,
+.viewer-diff .hljs-bullet {
+  color: var(--dr-hl-variable);
+}
+
+.viewer-diff .hljs-comment,
+.viewer-diff .hljs-code,
+.viewer-diff .hljs-formula {
+  color: var(--dr-hl-comment);
+}
+
+.viewer-diff .hljs-name,
+.viewer-diff .hljs-quote,
+.viewer-diff .hljs-selector-tag,
+.viewer-diff .hljs-selector-pseudo {
+  color: var(--dr-hl-tag);
+}
+
+.viewer-diff .hljs-section,
+.viewer-diff .hljs-strong {
+  font-weight: bold;
+}
+
+.viewer-diff .hljs-emphasis {
+  font-style: italic;
+}
+
+/* Below 700 px of the panel the file list stacks above the diff. */
+@container viewer-diff (max-width: 700px) {
+  .viewer-diff .diff-review-layout {
+    flex-direction: column;
+  }
+
+  .viewer-diff .diff-review-layout .d2h-file-list-wrapper {
+    position: static;
+    max-height: none;
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+
+  .viewer-diff .diff-review-resizer {
+    display: none;
+  }
+}
+
+/* ---- the diff page, restyled: the app's fonts, sizes and colours ---------- */
+
+.viewer-diff .d2h-dark-color-scheme {
+  --d2h-dark-bg-color: var(--island-active);
+  --d2h-dark-color: var(--term-foreground);
+  --d2h-dark-border-color: var(--line);
+  --d2h-dark-dim-color: var(--dim);
+  --d2h-dark-line-border-color: color-mix(in srgb, var(--line) 30%, var(--island-active));
+  --d2h-dark-file-header-bg-color: var(--raise);
+  --d2h-dark-file-header-border-color: var(--line);
+  --d2h-dark-ins-bg-color: color-mix(in srgb, var(--term-green) 10%, transparent);
+  --d2h-dark-ins-border-color: color-mix(in srgb, var(--term-green) 35%, transparent);
+  --d2h-dark-ins-highlight-bg-color: color-mix(in srgb, var(--term-green) 28%, transparent);
+  --d2h-dark-ins-label-color: var(--ok);
+  --d2h-dark-del-bg-color: color-mix(in srgb, var(--term-red) 10%, transparent);
+  --d2h-dark-del-border-color: color-mix(in srgb, var(--term-red) 35%, transparent);
+  --d2h-dark-del-highlight-bg-color: color-mix(in srgb, var(--term-red) 28%, transparent);
+  --d2h-dark-del-label-color: var(--bad);
+  --d2h-dark-change-label-color: var(--warn);
+  --d2h-dark-info-bg-color: color-mix(in srgb, var(--info) 10%, transparent);
+  --d2h-dark-info-border-color: color-mix(in srgb, var(--info) 30%, transparent);
+  --d2h-dark-empty-placeholder-bg-color: color-mix(in srgb, var(--muted) 7%, transparent);
+  --d2h-dark-empty-placeholder-border-color: var(--line);
+  --d2h-dark-selected-color: color-mix(in srgb, var(--info) 12%, transparent);
+}
+
+.viewer-diff .d2h-wrapper,
+.viewer-diff .d2h-file-list-wrapper,
+.viewer-diff .d2h-file-header,
+.viewer-diff .d2h-file-list-title {
+  font-family: var(--font-ui);
+}
+
+.viewer-diff .diff-review-banner {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  gap: 8px;
+  border-radius: var(--radius);
+  font-size: var(--font-size-ui);
+  line-height: 1.4;
+}
+
+.viewer-diff .diff-review-banner.is-error {
+  border-color: var(--bad);
+}
+
+.viewer-diff .diff-review-banner__icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.viewer-diff .diff-review-banner__mode {
+  font-size: var(--font-size-ui);
+  font-weight: 600;
+}
+
+.viewer-diff .diff-review-banner__note {
+  margin-top: 1px;
+  font-size: var(--font-size-small);
+}
+
+.viewer-diff .diff-review-banner__error {
+  color: var(--bad);
+}
+
+/* The Explain controls and Load diff: buttons in the switch's look. */
+.viewer-diff .diff-review-explain__row {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.viewer-diff .diff-review-explain__btn,
+.viewer-diff .diff-review-load__btn {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--chip);
+  color: var(--text);
+  font: 400 var(--font-size-ui) var(--font-ui);
+  cursor: pointer;
+}
+
+.viewer-diff .diff-review-explain__btn:hover,
+.viewer-diff .diff-review-load__btn:hover:not(:disabled) {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+}
+
+.viewer-diff .diff-review-load__btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.viewer-diff .diff-review-load {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  color: var(--muted);
+  font-size: var(--font-size-ui);
+}
+
+.viewer-diff .diff-review-view-switch {
+  margin: 0 0 8px;
+  border-radius: var(--radius);
+  border-color: var(--line);
+}
+
+.viewer-diff .diff-review-view-switch__btn {
+  padding: 3px 12px;
+  background: transparent;
+  color: var(--muted);
+  font: 400 var(--font-size-ui) var(--font-ui);
+}
+
+.viewer-diff .diff-review-view-switch__btn + .diff-review-view-switch__btn {
+  border-left-color: var(--line);
+}
+
+.viewer-diff .diff-review-view-switch__btn[aria-pressed='true'] {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+  font-weight: 600;
+}
+
+.viewer-diff .diff-review-view-switch__btn:hover:not([aria-pressed='true']) {
+  background: var(--chip);
+  color: var(--text);
+}
+
+.viewer-diff .diff-review-layout {
+  gap: 12px;
+}
+
+.viewer-diff .diff-review-layout .d2h-file-list-wrapper {
+  width: var(--dr-sidebar-width, 200px);
+  min-width: 140px;
+  top: 0;
+  max-height: 100cqh;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raise);
+  scrollbar-width: thin;
+  scrollbar-color: var(--term-scrollbar-slider-background) transparent;
+}
+
+.viewer-diff .d2h-file-list-header {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.viewer-diff .d2h-file-list-title {
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.viewer-diff .d2h-file-list {
+  padding: 4px 0;
+}
+
+.viewer-diff .d2h-file-list > li {
+  padding: 3px 10px;
+  border-bottom: 0 !important;
+  font-size: var(--font-size-ui);
+}
+
+.viewer-diff .d2h-file-list > li:hover {
+  background: var(--chip);
+}
+
+.viewer-diff .d2h-file-list .d2h-file-name {
+  color: var(--text);
+  font-size: var(--font-size-ui);
+}
+
+.viewer-diff .d2h-file-list .d2h-file-stats {
+  font-size: var(--font-size-small);
+}
+
+.viewer-diff .diff-review-tree-dir > details > summary {
+  padding: 3px 10px;
+  font-size: var(--font-size-ui);
+  color: var(--muted);
+}
+
+.viewer-diff .diff-review-tree-dir > details > summary:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+
+.viewer-diff .diff-review-tree-dir > details > .d2h-file-list {
+  padding: 0 0 0 12px;
+}
+
+.viewer-diff .d2h-file-list > .diff-review-tree-dir {
+  padding: 0;
+}
+
+.viewer-diff .diff-review-resizer {
+  flex-basis: 12px;
+  margin: 0 -12px;
+}
+
+.viewer-diff .diff-review-resizer:hover,
+.viewer-diff .diff-review-resizer.is-dragging {
+  background: linear-gradient(to right, transparent 5px, var(--accent) 5px, var(--accent) 7px, transparent 7px);
+}
+
+.viewer-diff .d2h-file-wrapper {
+  margin-bottom: 10px;
+  border-radius: var(--radius);
+  border-color: var(--line);
+}
+
+.viewer-diff .d2h-file-header {
+  height: auto;
+  min-height: 30px;
+  padding: 2px 8px 2px 4px;
+  font-size: var(--font-size-ui);
+}
+
+.viewer-diff .d2h-file-header .d2h-file-name {
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--font-size-ui);
+}
+
+.viewer-diff .d2h-icon {
+  fill: var(--muted);
+}
+
+.viewer-diff .d2h-tag {
+  font-size: var(--font-size-small);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.viewer-diff .d2h-file-collapse {
+  padding: 5px;
+  color: var(--muted);
+}
+
+.viewer-diff .d2h-file-collapse:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+
+.viewer-diff .diff-review-collapse-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.viewer-diff .diff-review-callout {
+  padding: 6px 10px;
+  border-radius: 0;
+  border-width: 0 0 1px 3px;
+  border-color: var(--line);
+  font-size: var(--font-size-ui);
+  line-height: 1.45;
+}
+
+.viewer-diff .diff-review-callout--explained,
+.viewer-diff .diff-review-callout--explaining {
+  border-left-color: var(--info);
+}
+
+.viewer-diff .diff-review-callout__badge {
+  font-size: var(--font-size-small);
+}
+
+.viewer-diff .diff-review-summary {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-color: var(--line);
+  border-left-color: var(--info);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.viewer-diff .diff-review-summary__label {
+  font-size: var(--font-size-small);
+}
+
+.viewer-diff .diff-review-summary__text {
+  font-size: var(--font-size-ui);
+  line-height: 1.45;
+}
+
+.viewer-diff .d2h-diff-table {
+  font-family: var(--font-term);
+  font-size: var(--font-size-term);
+  font-weight: var(--font-weight-term);
+}
+
+.viewer-diff .d2h-code-linenumber,
+.viewer-diff .d2h-code-side-linenumber {
+  font-size: calc(var(--font-size-term) - 1px);
+}
+
+.viewer-diff .d2h-code-line,
+.viewer-diff .d2h-code-side-line {
+  line-height: 1.45;
+}
+
+.viewer-diff .d2h-info {
+  color: var(--muted);
+}
+
+.viewer-diff .d2h-diff-table td {
+  border-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer-diff .diff-review-collapse-icon { transition: none; }
+}

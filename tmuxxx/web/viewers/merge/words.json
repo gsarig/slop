@@ -1,0 +1,76 @@
+{
+  "reading": "Reading the merge…",
+  "subtitle": {
+    "unresolved": "{repo} · {header} · {count} unresolved",
+    "toAccept": "{repo} · {header} · {count} to accept",
+    "allResolvedCommit": "All resolved, commit when ready",
+    "allResolvedContinue": "All resolved, continue when ready",
+    "noFiles": "{repo} · {header} · no conflicts"
+  },
+  "header": {
+    "merge": "merging {theirs} into {ours}",
+    "rebase": "rebasing {branch} onto {onto}",
+    "rebaseProgress": "rebasing {branch} onto {onto}, commit {n} of {m}",
+    "pick": "cherry-picking {hash} onto {ours}"
+  },
+  "labels": {
+    "yours": "{name} (yours)",
+    "theirs": "{name} (theirs)",
+    "rebasingOnto": "{name} (rebasing onto)",
+    "yourCommit": "{branch} · {hash} \"{subject}\" (your commit)",
+    "yourCommitNoBranch": "{hash} \"{subject}\" (your commit)",
+    "cherryPick": "{hash} \"{subject}\" (cherry-pick)",
+    "base": "base",
+    "middle": "result (on disk)"
+  },
+  "fallback": {
+    "theirs": "remote",
+    "onto": "upstream",
+    "branch": "HEAD",
+    "commit": "?"
+  },
+  "groups": {
+    "unresolved": "Unresolved",
+    "auto": "Auto-resolved",
+    "resolved": "Resolved"
+  },
+  "markers": "{count} conflicts",
+  "markersOne": "1 conflict",
+  "noMarkers": "no conflicts left",
+  "notes": {
+    "binary": "binary: Accept stages the file as it is on disk",
+    "deletedKept": "deleted on {side}: Accept keeps the file as it is on disk",
+    "deletedGone": "deleted on {side}: Accept stages the deletion",
+    "submodule": "submodule: resolve it in a terminal",
+    "ours": "our side",
+    "theirs": "their side"
+  },
+  "accept": "Accept",
+  "acceptTitle": "Stage this file (git add)",
+  "discard": "Discard",
+  "discardTitle": "Put git's conflict markers back, losing the edits to this file",
+  "discardConfirm": "Discard Claude's edits?",
+  "noOp": "No merge, rebase or cherry-pick in progress.",
+  "otherOp": "The merge view doesn't handle conflicts from a stash pop, revert or am.",
+  "tooBig": "Too large to show here ({lines} lines).",
+  "binaryFile": "Binary file: no text to show.",
+  "submoduleFile": "A submodule: no text to show.",
+  "noFile": "No file selected.",
+  "missing": "(not in this version)",
+  "errors": {
+    "notRepo": "Not a git repository: {text}",
+    "git": "git: {text}",
+    "pane": "The pane {text} is gone.",
+    "badWords": "Not a merge request: {text}",
+    "read": "Could not read the file: {text}",
+    "path": "Not a file in this repo: {text}",
+    "notUnmerged": "{text} is no longer in conflict; the view is reloading.",
+    "markers": "{text} still has conflict markers.",
+    "submodule": "{text} is a submodule: resolve it in a terminal.",
+    "tmux": "tmux: {text}",
+    "usage": "The merge viewer's git script was called wrongly ({text}).",
+    "job": "The merge could not be read: {text}",
+    "scripts": "The merge viewer's scripts could not be loaded: {text}",
+    "malformed": "The merge script answered something unexpected: {text}"
+  }
+}

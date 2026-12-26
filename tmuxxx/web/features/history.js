@@ -1,0 +1,21 @@
+export default {
+  id: 'history',
+  title: 'Back and forward',
+  text: ['Two arrows take you back through the panes you visited, like in a browser.'],
+  shows: 'Three sessions are visited one after the other, and the arrows at the top left step back through them and forward again.',
+  wide: true,
+  start: { pane: '%1' },
+  play: [
+    { wait: 700 },
+    { click: '.sb-row', text: 'fullscreen button' },
+    { wait: 800 },
+    { click: '.sb-row', text: 'merge background tabs' },
+    { wait: 800 },
+    { click: '.caret.back' },
+    { wait: 900 },
+    { click: '.caret.back' },
+    { wait: 900, expect: '.tab.current', text: 'Memento Mori' },
+    { click: '.caret.forward' },
+    { wait: 1200, expect: '.tab.current', text: 'OpenStreetMap' },
+  ],
+};

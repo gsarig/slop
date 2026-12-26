@@ -1,0 +1,9 @@
+# The clones make_data.py records from, and what the browser check leaves.
+build/ootb/
+build/sentinel/
+build/fonts/
+build/fontcache/
+build/shots/
+build/node_modules/
+__pycache__/
+.claude/

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- What build/update.mjs wraps round the body of the app's own page to make
+     live.html: this head, and a title bar, which in the app is Windows' own.
+     main.js puts the name in both. -->
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'">
+  <title>Live demo</title>
+  <link rel="stylesheet" href="vendor/xterm.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="demo/demo.css">
+  <script type="module" src="demo/main.js"></script>
+</head>
+<body>
+  <div id="titlebar" aria-hidden="true"><span class="name"></span><span class="buttons"><svg viewBox="0 0 46 32" width="46" height="32" fill="none" stroke="currentColor"><path d="M18 16.5h10"/></svg><svg viewBox="0 0 46 32" width="46" height="32" fill="none" stroke="currentColor"><path d="M18.5 11.5h9v9h-9z"/></svg><svg viewBox="0 0 46 32" width="46" height="32" fill="none" stroke="currentColor"><path d="M18 11l10 10M28 11l-10 10"/></svg></span></div>
+  <div id="app">
+    <!-- The tab row (bar.js, view.js): the carets, the tabs, the
+         floating-shell button (nf-md-arrange_bring_to_front), voice mode's
+         microphone (nf-md-microphone, nf-md-microphone_off while off, and
+         three level bars), then the meeting's icon and text, the running
+         icons, and last the CPU and RAM mark (resource-view.js). -->
+    <div id="tabbar">
+      <button type="button" class="caret back" tabindex="-1" hidden>‹</button>
+      <button type="button" class="caret forward" tabindex="-1" hidden>›</button>
+      <nav id="tabs" role="tablist"></nav>
+      <button type="button" class="float-shell" tabindex="-1">&#xF003E;</button>
+      <button type="button" class="mic is-off" tabindex="-1"><span class="mic-glyph mic-on">&#xF036C;</span><span class="mic-glyph mic-off">&#xF036D;</span><span class="mic-levels"><i></i><i></i><i></i></span></button>
+      <div class="spacer"></div>
+      <span class="meeting-icon icon" hidden></span>
+      <span class="meeting-text" hidden></span>
+      <div class="running" hidden></div>
+      <span class="tab-sep" aria-hidden="true"></span>
+      <button type="button" class="res-mark" tabindex="-1"><span class="res-meter res-cpu"><span class="res-label"></span><span class="res-bar"><i></i></span></span><span class="res-meter res-memory"><span class="res-label"></span><span class="res-bar"><i></i></span></span></button>
+    </div>
+    <div id="stage">
+      <main id="panes"></main>
+    </div>
+  </div>
+  <template id="running-template">
+    <span class="run-icon"><span class="run-glyph icon"></span><span class="run-badge"></span></span>
+  </template>
+  <!-- A pane's island and header (frames.js, header.js): the border label,
+       the status line's items, "⋯" for the ones that do not fit, and the
+       slot of a ticket's lifecycle chip (lifecycle.js). -->
+  <template id="frame-template">
+    <div class="frame">
+      <div class="header">
+        <span class="label"></span>
+        <span class="items" hidden></span>
+        <button type="button" class="more" tabindex="-1" hidden>⋯</button>
+        <span class="lslot" hidden></span>
+      </div>
+    </div>
+  </template>
+  <!-- What an emptied Main or hub tab shows over its placeholder's island
+       (empty-panel.js). Every text is set with textContent. -->
+  <template id="empty-template">
+    <div class="empty-panel" hidden>
+      <div class="empty-title"></div>
+      <button type="button" class="empty-new" tabindex="-1"></button>
+      <div class="empty-hint"></div>
+    </div>
+  </template>
+  <!-- The panel a viewer shows in (panel.js): a header with back and forward
+       for a viewer that keeps a list (panel-nav, hidden until it sets them),
+       the viewer's title, its subtitle, a named button the viewer may set
+       (panel-action, such as "Open in Obsidian"), the refresh button for a
+       viewer that offers one (nf-fa-refresh), the side/full toggle
+       (nf-fa-expand to full view, nf-fa-compress to side view) and close
+       (nf-fa-times), then the body the viewer mounts into. Every text is set
+       with textContent. -->
+  <template id="panel-template">
+    <div class="panel" tabindex="-1" hidden>
+      <div class="panel-header">
+        <span class="panel-nav" hidden><button type="button" class="panel-back" tabindex="-1">←</button><button type="button" class="panel-forward" tabindex="-1">→</button></span>
+        <span class="panel-title"></span>
+        <span class="panel-subtitle"></span>
+        <button type="button" class="panel-action" tabindex="-1" hidden></button>
+        <button type="button" class="panel-refresh" tabindex="-1" hidden>&#xF021;</button>
+        <button type="button" class="panel-toggle" tabindex="-1"><span class="to-full">&#xF065;</span><span class="to-side">&#xF066;</span><span class="to-below">&#xF10A9;</span></button>
+        <button type="button" class="panel-close" tabindex="-1">&#xF00D;</button>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+  </template>
+  <!-- The drawn sidebar (sidebar.js): the column, then one template per piece.
+       Every text is set with textContent; icons use the terminal font. -->
+  <template id="sidebar-template">
+    <div class="sidebar" hidden>
+      <div class="sb-cards"></div>
+      <div class="sb-shells"></div>
+      <div class="sb-pills"></div>
+      <div class="sb-spacer"></div>
+      <div class="sb-alerts"></div>
+      <div class="sb-links"></div>
+      <div class="sb-running"></div>
+      <p class="sb-silent" hidden></p>
+    </div>
+    <template data-piece="card">
+      <section class="sb-card">
+        <div class="sb-head"><span class="sb-title"></span></div>
+        <div class="sb-body"><div class="sb-rows"></div><div class="sb-usage"></div></div>
+      </section>
+    </template>
+    <template data-piece="row">
+      <div class="sb-row">
+        <div class="sb-line1"><span class="sb-dot"></span><span class="sb-logo icon"></span><span class="sb-name"></span><span class="sb-tag"></span><span class="sb-icon icon"></span></div>
+        <div class="sb-line2"><span class="sb-ctx"><span class="sb-pie icon"></span><span class="sb-pct"></span></span><span class="sb-model"></span><span class="sb-effort"></span><span class="sb-cache icon"></span></div>
+        <div class="sb-life"></div>
+        <div class="sb-step"><div class="sb-step-text"><span class="sb-step-n"></span><span class="sb-step-name"></span><span class="sb-step-round"></span><span class="sb-step-skill"></span></div><div class="sb-step-bar"></div></div>
+      </div>
+    </template>
+    <template data-piece="hub-icon-work">
+      <span class="sb-hub"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="1.4" y="4.8" width="13.2" height="9.2" rx="1.6"/><path d="M5.4 4.6V3.4c0-.8.5-1.3 1.3-1.3h2.6c.8 0 1.3.5 1.3 1.3v1.2M1.6 9h12.8"/></svg></span>
+    </template>
+    <template data-piece="hub-icon-personal">
+      <span class="sb-hub"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 5.6h8.8v6c0 1.3-.9 2.2-2.2 2.2H4.2C2.9 13.8 2 12.9 2 11.6zM10.8 7.2h1.4a2 2 0 0 1 0 4h-1.4M4.8 1.4v1.8M8 1.4v1.8"/></svg></span>
+    </template>
+    <template data-piece="usage">
+      <div class="sb-meter"><span class="sb-u-icon icon"></span><span class="sb-u-pct"><span class="sb-u-num"></span><span class="sb-u-stale icon"></span></span><span class="sb-bar"><i></i></span><span class="sb-u-rest"><span class="sb-u-pie icon"></span><span class="sb-u-text"></span></span></div>
+    </template>
+    <template data-piece="balance">
+      <div class="sb-balance"><span class="sb-u-icon icon"></span><span class="sb-amount"></span><span class="sb-peak"></span><span class="sb-u-text"></span></div>
+    </template>
+    <template data-piece="shells-title">
+      <div class="sb-shells-title"></div>
+    </template>
+    <template data-piece="pill">
+      <button type="button" class="sb-pill"><span class="sb-pill-title"></span><span class="sb-count"></span></button>
+    </template>
+    <template data-piece="alert">
+      <div class="sb-alert"><span class="sb-a-icon icon"></span><span class="sb-a-project"></span></div>
+    </template>
+    <!-- A quick link: a pill of its name; a project with slots also holds
+         its card (link-card), one link-tree row each for main and every
+         slot, shown while the link is hovered. -->
+    <template data-piece="link">
+      <span class="sb-link-item"><span class="sb-link-pill"><button type="button" class="sb-link"></button></span></span>
+    </template>
+    <template data-piece="link-card">
+      <div class="sb-link-card"><div class="sb-lc-title"></div><div class="sb-lc-list"></div></div>
+    </template>
+    <template data-piece="link-tree">
+      <button type="button" class="sb-link-tree"><span class="sb-lt-n"></span><span class="sb-lt-branch"></span></button>
+    </template>
+    <template data-piece="shell-link">
+      <button type="button" class="sb-link sb-shell-link"><span class="icon"></span><span class="sb-shell-word"></span></button>
+    </template>
+    <template data-piece="running-line">
+      <div class="sb-run"><span class="sb-r-icon icon"></span><span class="sb-r-words"></span><span class="sb-r-end"></span></div>
+    </template>
+    <template data-piece="stop">
+      <button type="button" class="sb-stop"></button>
+    </template>
+    <template data-piece="hints">
+      <div class="sb-hints"><div class="sb-hint-names"></div><div class="sb-hint-explain"></div></div>
+    </template>
+    <template data-piece="hint">
+      <button type="button" class="sb-hint"></button>
+    </template>
+  </template>
+  <!-- A ticket's lifecycle (lifecycle.js): the sidebar line, the header
+       chip, and the table the chip opens in #overlay. Every text is set
+       with textContent. -->
+  <template id="lifecycle-template">
+    <template data-piece="line">
+      <div class="life-line"><div class="life-text"><span class="life-n"></span><span class="life-name"></span><span class="life-src"><span class="life-age"></span><span class="life-word"></span></span></div><div class="life-bar"></div></div>
+    </template>
+    <template data-piece="chip">
+      <button type="button" class="lchip" tabindex="-1"><span class="lchip-dots"></span><span class="lchip-name"></span></button>
+    </template>
+    <template data-piece="table">
+      <div class="ltable" role="dialog" tabindex="-1"><div class="ltable-title"></div><div class="ltable-rows"></div><div class="ltable-foot"></div></div>
+    </template>
+    <template data-piece="table-row">
+      <div class="ltable-row"><span class="ltable-mark"><i></i></span><span class="ltable-name"></span><span class="ltable-detail"></span></div>
+    </template>
+  </template>
+  <!-- The report under the tab row's CPU and RAM mark (resource-view.js), in
+       #overlay. Every text is set with textContent. -->
+  <template id="resources-template">
+    <template data-piece="report">
+      <div class="res-report" role="dialog" tabindex="-1">
+        <div class="res-none"></div>
+        <div class="res-reading">
+          <div class="res-meter res-cpu"><span class="res-label"></span><span class="res-bar"><i></i></span><span class="res-value"></span></div>
+          <div class="res-meter res-memory"><span class="res-label"></span><span class="res-bar"><i></i></span><span class="res-value"></span></div>
+          <table class="res-table"><thead><tr><th class="res-by-session"></th><th class="res-by-cores"></th><th class="res-by-memory"></th></tr></thead><tbody class="res-rows"></tbody></table>
+        </div>
+      </div>
+    </template>
+    <template data-piece="row">
+      <tr><td><span class="res-tab"></span> <span class="res-name"></span></td><td class="res-row-cores"></td><td class="res-row-memory"></td></tr>
+    </template>
+  </template>
+  <!-- tmux's menus and questions (menu.js, question.js): one at a time in
+       #overlay, which covers the window and takes the presses outside them.
+       Every text is set with textContent. -->
+  <template id="menu-template">
+    <div class="menu" role="menu" tabindex="-1">
+      <div class="menu-title"></div>
+      <div class="menu-items"></div>
+    </div>
+    <template data-piece="item">
+      <div class="menu-item" role="menuitem"><span class="menu-label"><span class="menu-icon icon" hidden></span><span class="menu-name"></span></span><span class="menu-key"></span></div>
+    </template>
+    <template data-piece="separator">
+      <div class="menu-separator" role="separator"></div>
+    </template>
+  </template>
+  <template id="question-template">
+    <div class="question" role="dialog" tabindex="-1">
+      <div class="q-label"></div>
+      <input class="q-field" type="text" spellcheck="false" autocomplete="off">
+      <div class="q-buttons"><button type="button" class="q-yes"></button><button type="button" class="q-no"></button></div>
+      <div class="q-hint"></div>
+    </div>
+  </template>
+  <!-- Voice mode's numbers (numbers.js): one badge per sidebar row and tab,
+       over everything but the menus and the popup. -->
+  <div id="numbers" hidden></div>
+  <template id="number-template">
+    <span class="number-badge"></span>
+  </template>
+  <!-- The highlight (highlight.js): a ring on one element, the rest faded. -->
+  <div id="highlight" hidden><i></i></div>
+  <div id="overlay" hidden></div>
+  <!-- The popup (view.js); its countdown runs out before voice mode's
+       "έφυγε" sends. -->
+  <div id="flash" role="status"><span class="bar"></span><span id="flash-text"></span><span class="countdown" hidden><i></i></span></div>
+  <div id="notice" hidden>
+    <div class="card">
+      <p id="notice-text"></p>
+      <button id="notice-button" type="button" hidden></button>
+    </div>
+  </div>
+</body>
+</html>

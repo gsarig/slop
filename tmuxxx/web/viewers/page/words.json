@@ -1,0 +1,7 @@
+{
+  "badArgv": "This tab's page setting is not a program's argv (a JSON list of strings, the first an absolute path).",
+  "badAnswer": "the program's answer is not {\"page\", \"stamp\"}",
+  "badClickAnswer": "the program's answer is not {\"ok\": true} or {\"refused\"}",
+  "refreshFailed": "Refresh failed: {reason}",
+  "clickFailed": "Click failed: {reason}"
+}

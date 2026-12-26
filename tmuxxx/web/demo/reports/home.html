@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- The Home report with invented data, shown beside the Home orchestrator in the page
+     viewer's sandboxed frame. In the app a program writes this page from real files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home report</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="report-kit.css">
+<link rel="stylesheet" href="home-report.css">
+</head>
+<body class="report home-report">
+  <div class="row three" id="top"></div>
+  <div class="row two cols">
+    <div class="col">
+      <section class="blk" id="ready"></section>
+      <section class="blk" id="actions"></section>
+      <section class="blk" id="servers"></section>
+    </div>
+    <div class="col">
+      <section class="blk" id="backlog"></section>
+      <section class="blk" id="emails"></section>
+      <section class="blk" id="house"></section>
+      <section class="blk" id="repos"></section>
+    </div>
+  </div>
+<script src="home-text.js"></script>
+<script src="dates.js"></script>
+<script src="home-data.js"></script>
+<script src="report-kit.js"></script>
+<script src="home-report.js"></script>
+</body>
+</html>

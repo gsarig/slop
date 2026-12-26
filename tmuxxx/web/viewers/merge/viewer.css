@@ -1,0 +1,319 @@
+/* The merge viewer (viewer.js, page.js), scoped to the panel body
+   (.viewer-merge): the file list on the left, the file bar and the three
+   columns on the right, in the app's colours and fonts (app.css, theme.js);
+   the code in the panes' font at the settings' size and weight. Rows never
+   wrap: each line is one fixed-height row, and each column scrolls sideways
+   on its own. */
+
+.viewer-merge {
+  --mv-hl-keyword: var(--term-magenta);
+  --mv-hl-entity: var(--term-blue);
+  --mv-hl-constant: var(--term-yellow);
+  --mv-hl-string: var(--term-green);
+  --mv-hl-variable: var(--term-cyan);
+  --mv-hl-comment: var(--muted);
+  --mv-hl-tag: var(--term-red);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui);
+  color: var(--text);
+}
+
+.viewer-merge .mv-message {
+  padding: 16px;
+  color: var(--muted);
+}
+
+.viewer-merge .mv-message[hidden],
+.viewer-merge .mv-main[hidden],
+.viewer-merge .mv-button[hidden] {
+  display: none;
+}
+
+.viewer-merge .mv-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* ---- the file list ---------------------------------------------------------- */
+
+.viewer-merge .mv-list {
+  flex: none;
+  width: clamp(160px, 20%, 320px);
+  overflow: auto;
+  padding: 6px 0;
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.viewer-merge .mv-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 2px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+}
+
+.viewer-merge .mv-group .mv-count {
+  margin-left: auto;
+}
+
+.viewer-merge .mv-group-unresolved .mv-icon { color: var(--bad); }
+.viewer-merge .mv-group-auto .mv-icon { color: var(--warn); }
+.viewer-merge .mv-group-resolved .mv-icon { color: var(--ok); }
+
+.viewer-merge .mv-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 10px 2px 22px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.viewer-merge .mv-file:hover {
+  background: var(--raise);
+}
+
+.viewer-merge .mv-file.selected {
+  background: var(--chip);
+}
+
+.viewer-merge .mv-file-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.viewer-merge .mv-file-markers {
+  flex: none;
+  color: var(--bad);
+  font-size: var(--font-size-small);
+}
+
+/* ---- the file bar ----------------------------------------------------------- */
+
+.viewer-merge .mv-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.viewer-merge .mv-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.viewer-merge .mv-path {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer-merge .mv-markers,
+.viewer-merge .mv-note {
+  color: var(--muted);
+}
+
+.viewer-merge .mv-error {
+  color: var(--bad);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer-merge .mv-button {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raise);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.viewer-merge .mv-bar .mv-button:first-of-type {
+  margin-left: auto;
+}
+
+.viewer-merge .mv-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.viewer-merge .mv-button.confirm {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* ---- the three columns ------------------------------------------------------- */
+
+.viewer-merge .mv-cols {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.viewer-merge .mv-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+
+.viewer-merge .mv-col:last-child {
+  border-right: 0;
+}
+
+.viewer-merge .mv-label {
+  flex: none;
+  padding: 3px 10px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer-merge .mv-scroll {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--term-scrollbar-slider-background) transparent;
+}
+
+.viewer-merge .mv-lines {
+  min-width: max-content;
+  font-family: var(--font-term);
+  font-size: var(--font-size-term);
+  font-weight: var(--font-weight-term);
+}
+
+.viewer-merge .mv-row {
+  display: flex;
+  height: 1.4em;
+  line-height: 1.4em;
+  white-space: pre;
+}
+
+.viewer-merge .mv-num {
+  flex: none;
+  position: sticky;
+  left: 0;
+  width: calc(var(--mv-num, 3ch) + 2ch);
+  padding-right: 1ch;
+  background: var(--island);
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+}
+
+.viewer-merge .mv-code {
+  padding-left: 1ch;
+  padding-right: 2ch;
+}
+
+.viewer-merge .mv-empty {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+}
+
+/* The tints: a line this side changed blue, added green, in a block both
+   sides changed red; in the middle, conflict blocks red, merged lines green. */
+.viewer-merge .mk-changed .mv-code { background: color-mix(in srgb, var(--info) 18%, transparent); }
+.viewer-merge .mk-added .mv-code,
+.viewer-merge .mk-merged .mv-code { background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.viewer-merge .mk-conflict .mv-code { background: color-mix(in srgb, var(--bad) 20%, transparent); }
+.viewer-merge .mk-changed .mv-num { box-shadow: inset -2px 0 var(--info); }
+.viewer-merge .mk-added .mv-num,
+.viewer-merge .mk-merged .mv-num { box-shadow: inset -2px 0 var(--ok); }
+.viewer-merge .mk-conflict .mv-num { box-shadow: inset -2px 0 var(--bad); }
+
+/* highlight.js's token colours, mapped as the diff viewer maps them. */
+.viewer-merge .hljs-doctag,
+.viewer-merge .hljs-keyword,
+.viewer-merge .hljs-meta .hljs-keyword,
+.viewer-merge .hljs-template-tag,
+.viewer-merge .hljs-template-variable,
+.viewer-merge .hljs-type,
+.viewer-merge .hljs-variable.language_ {
+  color: var(--mv-hl-keyword);
+}
+
+.viewer-merge .hljs-title,
+.viewer-merge .hljs-title.class_,
+.viewer-merge .hljs-title.class_.inherited__,
+.viewer-merge .hljs-title.function_ {
+  color: var(--mv-hl-entity);
+}
+
+.viewer-merge .hljs-attr,
+.viewer-merge .hljs-attribute,
+.viewer-merge .hljs-literal,
+.viewer-merge .hljs-meta,
+.viewer-merge .hljs-number,
+.viewer-merge .hljs-operator,
+.viewer-merge .hljs-variable,
+.viewer-merge .hljs-selector-attr,
+.viewer-merge .hljs-selector-class,
+.viewer-merge .hljs-selector-id,
+.viewer-merge .hljs-section {
+  color: var(--mv-hl-constant);
+}
+
+.viewer-merge .hljs-regexp,
+.viewer-merge .hljs-string,
+.viewer-merge .hljs-meta .hljs-string {
+  color: var(--mv-hl-string);
+}
+
+.viewer-merge .hljs-built_in,
+.viewer-merge .hljs-symbol,
+.viewer-merge .hljs-bullet {
+  color: var(--mv-hl-variable);
+}
+
+.viewer-merge .hljs-comment,
+.viewer-merge .hljs-code,
+.viewer-merge .hljs-formula {
+  color: var(--mv-hl-comment);
+}
+
+.viewer-merge .hljs-name,
+.viewer-merge .hljs-quote,
+.viewer-merge .hljs-selector-tag,
+.viewer-merge .hljs-selector-pseudo {
+  color: var(--mv-hl-tag);
+}
+
+.viewer-merge .hljs-section,
+.viewer-merge .hljs-strong {
+  font-weight: bold;
+}
+
+.viewer-merge .hljs-emphasis {
+  font-style: italic;
+}

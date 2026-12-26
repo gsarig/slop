@@ -1,0 +1,2633 @@
+/* The islands look: a tab row under the native title bar, each pane an island
+   with a header, two rows for a Claude pane in a tab with no stacked panes or
+   zoomed, the active pane darker with a light ring. Every colour,
+   radius, island gap and UI font comes from the theme file
+   (web/themes/<name>.json), which main.js sets as custom properties on :root;
+   this file only references them. The overlay card alone names CSS system
+   colours as fallbacks, so a theme error is readable even when no theme could
+   be applied. --cw and --ch, the cell size, are set by view.js. */
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg, Canvas);
+  color: var(--text, CanvasText);
+  font-family: var(--font-ui, system-ui);
+  font-size: var(--font-size-ui, 13px);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---- tab row ------------------------------------------------------------ */
+
+#tabbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 var(--gap);
+  user-select: none;
+}
+
+#tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#tabbar .spacer {
+  flex: 1;
+}
+
+/* The active tab is "lifted": its own fill, bold light text and a thin ring;
+   the others are faded. */
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui);
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.current {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+  opacity: 1;
+  /* Inside the edge: #tabs clips anything drawn outside the button. */
+  box-shadow: inset 0 0 0 1px var(--tab-ring);
+}
+
+.tab.current .name {
+  font-weight: 600;
+}
+
+/* A hub tab (Work, Home): its name in its profile's colour, and a ring in it
+   instead of the grey one when current; a thin divider sets it apart from the
+   tabs after it. */
+.tab.hub-work { --pc: var(--work); }
+.tab.hub-personal { --pc: var(--personal); }
+
+.tab.hub .name {
+  color: var(--pc);
+}
+
+/* .tab:hover lightens the tab's own colour, which the hub's name does not
+   use, so its hover is a brighter shade of its own. */
+.tab.hub:hover {
+  opacity: 1;
+}
+
+.tab.hub:hover .name {
+  color: color-mix(in srgb, var(--pc) 60%, white);
+}
+
+.tab.hub.current:not(.menu-for) {
+  box-shadow: inset 0 0 0 1px var(--pc);
+}
+
+.tab-sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+/* The tab an open menu belongs to (view.js). */
+.tab.menu-for {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* The status dot before the name: the most pressing status among the tab's
+   Claude sessions (session.js), grey when none works or waits. It never
+   moves: an endless animation here would slow typing. */
+.tab .tdot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: -1px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.tab .tdot.is-working { --dot: var(--ok); }
+.tab .tdot.is-question { --dot: var(--warn); }
+.tab .tdot.is-permission { --dot: var(--accent); }
+
+.tab .tdot:not(.is-idle) {
+  background: var(--dot);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--dot) 70%, transparent);
+}
+
+/* A hub tab's dot sits small on the hub icon's corner (view.js), ringed in the
+   tab's own fill so it reads apart from the icon, and hidden while idle. */
+.tab .sb-hub .tdot {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  margin: 0;
+  box-shadow: 0 0 0 1.5px var(--bg, Canvas);
+}
+
+.tab.current .sb-hub .tdot {
+  box-shadow: 0 0 0 1.5px var(--tab-active);
+}
+
+/* Idle, the hub icon stands alone: its dot shows only when the hub works or
+   waits on you. */
+.tab .sb-hub .tdot.is-idle {
+  display: none;
+}
+
+/* The pane count: a small rounded badge, lifted with its tab. */
+.tab .count {
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.tab.current .count {
+  background: var(--tab-ring);
+  color: var(--tab-active-text);
+}
+
+/* The carets before the tabs (bar.js): the pane history, back and forward. */
+.caret {
+  flex: none;
+  width: 24px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.caret:hover {
+  color: var(--text);
+}
+
+/* After the tabs: a floating shell in ~ (bar.js). A Nerd Font icon, so the
+   terminal font. */
+.float-shell {
+  flex: none;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-term);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.float-shell:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+
+/* The tab has a floating pane (bar.js): the floating ring's colour, so a
+   click brings it forward rather than opening one; while it is the active
+   pane, a glow round the glyph itself and no background, so no box edge
+   shows. */
+.float-shell.is-open,
+.float-shell.is-open:hover {
+  color: var(--info);
+}
+
+.float-shell.is-active,
+.float-shell.is-active:hover {
+  background: transparent;
+  color: var(--info);
+  text-shadow: 0 0 4px color-mix(in srgb, var(--info) 90%, transparent), 0 0 12px color-mix(in srgb, var(--info) 60%, transparent);
+}
+
+/* Voice mode's microphone (bar.js): off is grey and crossed out, starting
+   grey and still, listening green, hearing a green fill and ring with three
+   level bars whose heights bar.js sets from the listener's level messages,
+   dim (window in the back or a typing pause) a faded green with no ring or
+   bars. Nothing here animates without end. */
+.mic {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-term);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mic:hover {
+  background: var(--chip);
+}
+
+.mic .mic-off,
+.mic.is-off .mic-on {
+  display: none;
+}
+
+.mic.is-off .mic-off {
+  display: inline;
+}
+
+.mic.is-listening,
+.mic.is-hearing {
+  color: var(--ok);
+}
+
+.mic.is-hearing,
+.mic.is-hearing:hover {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  box-shadow: 0 0 0 1px var(--ok);
+}
+
+.mic.is-dim {
+  color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+.mic-levels {
+  position: absolute;
+  right: 3px;
+  bottom: 5px;
+  display: none;
+  gap: 1px;
+  align-items: flex-end;
+  height: 8px;
+}
+
+.mic.is-hearing .mic-levels {
+  display: flex;
+}
+
+.mic-levels i {
+  width: 2px;
+  height: 8px;
+  background: var(--ok);
+  transform-origin: bottom;
+  transform: scaleY(0.15);
+  transition: transform 90ms linear;
+}
+
+#tabbar [hidden] {
+  display: none;
+}
+
+/* The next meeting, the first to give way in a narrow window: its text
+   shrinks a thousand times faster than the tabs, down to nothing, so the
+   tabs are clipped only once just the bell is left. */
+.meeting-icon {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-term);
+  font-size: var(--font-size-ui);
+}
+
+.meeting-text {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-size-ui);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  /* pre, not nowrap: keeps the space after the bell (bar.js). */
+  white-space: pre;
+}
+
+/* The running icons: 14px after the meeting (the row's gap and a margin),
+   20px apart so each count badge clears the next icon, and 13px kept before
+   the window's edge padding for the last badge. */
+.running {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  margin-left: 10px;
+  padding-right: 13px;
+}
+
+.run-icon {
+  position: relative;
+  flex: none;
+  line-height: 1;
+}
+
+.run-glyph {
+  color: var(--tone, var(--bar-icon));
+  font-family: var(--font-term);
+  font-size: 15px;
+}
+
+/* The count: a round badge on the icon's bottom right, pushed outward so it
+   hides little of the glyph, filled in the count's profile tone (else the
+   icons' neutral colour) with a ring in the window's background that parts
+   it from the glyph. Glossy, like a glass bead: a sheen on its top half and
+   a soft shade inside its bottom edge. */
+.run-badge {
+  position: absolute;
+  right: -13px;
+  bottom: -7px;
+  box-sizing: border-box;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tab-active-text) 55%, transparent), color-mix(in srgb, var(--tab-active-text) 12%, transparent) 50%, transparent 51%),
+    var(--tone, var(--bar-icon));
+  color: var(--bg);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    inset 0 -1px 2px color-mix(in srgb, var(--shadow) 60%, transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--tab-active-text) 35%, transparent);
+  font: 700 9.5px/13px var(--font-ui);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--tab-active-text) 25%, transparent);
+  text-align: center;
+}
+
+/* ---- resources (resource-view.js) ---------------------------------------------
+   The CPU and RAM mark, last in the tab row, and the report under it. A bar's
+   fill and a reading's text take the level's tone; with no reading the bars
+   are empty. The mark never shrinks: the meeting gives way, then the tabs. */
+.res-mark {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto 40px;
+  gap: 3px 6px;
+  align-content: center;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: transparent;
+  cursor: pointer;
+}
+
+.res-mark:hover,
+.res-mark.is-open {
+  background: var(--tab-active);
+}
+
+.res-mark .res-meter {
+  display: contents;
+}
+
+.res-mark .res-label {
+  color: var(--muted);
+  font: 600 9px/10px var(--font-ui);
+  letter-spacing: 0.03em;
+}
+
+.res-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--tab-ring);
+}
+
+.res-bar i {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+}
+
+/* The report, on the overlay layer as a menu is, 6px under the mark. */
+.res-report {
+  position: fixed;
+  box-sizing: border-box;
+  width: 390px;
+  max-width: calc(100% - 8px);
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--raise);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--tab-ring), 0 14px 36px var(--shadow);
+  font-size: var(--font-size-ui);
+  user-select: none;
+  outline: none;
+}
+
+.res-report .res-meter {
+  display: grid;
+  grid-template-columns: 72px 1fr 150px;
+  gap: 10px;
+  align-items: center;
+  height: 24px;
+}
+
+.res-report .res-bar {
+  height: 5px;
+}
+
+.res-value {
+  color: var(--tone);
+  text-align: right;
+}
+
+.res-table {
+  width: 100%;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.res-table th {
+  padding: 9px 0 4px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+  text-align: right;
+}
+
+.res-table th.is-sorted {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.res-table td {
+  height: 24px;
+  padding: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-table th:first-child,
+.res-table td:first-child {
+  text-align: left;
+}
+
+.res-by-cores { width: 62px; }
+.res-by-memory { width: 66px; }
+
+.res-name {
+  color: var(--muted);
+}
+
+/* ---- pane area ---------------------------------------------------------- */
+
+/* The stage's margin is the gap between the outer islands and the window's
+   edge, the same as between two islands (geometry.js), and holds a floating
+   pane's shadow; the stage clips, the pane area does not. The pane area is
+   its own stacking context, so the floating panes' z-index never lifts them
+   over #flash or #notice. The stage places the panel (panel.js), its
+   sibling, over the pane area. */
+#stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: var(--gap);
+  overflow: hidden;
+}
+
+#panes {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: visible;
+  isolation: isolate;
+}
+
+/* A pane's island, behind its terminal (frames.js sets the z-indexes): tiled
+   0, the active tiled one 1, terminals 2, divider handles 3, floating panes
+   from 10. */
+.frame {
+  /* The header glow's strength (.header::before). */
+  --glow: 12%;
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--island);
+  /* Rounded, a little less than the sidebar's cards. */
+  border-radius: 5px;
+  /* The faint neutral ring of a pane that is neither active nor floating, as
+     on the sidebar's shells card, and a light shadow. Rings are drawn inside
+     the island's edge, in the padding round the pane's text, so two
+     neighbours keep their own line with the gap between them. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tab-ring) 22%, var(--line)), 0 2px 8px color-mix(in srgb, var(--shadow) 50%, transparent);
+}
+
+.frame[hidden],
+.header[hidden] {
+  display: none;
+}
+
+/* The active pane: a darker island, which its terminal matches
+   (pane-terminal.js), and a light ring. */
+.frame.active {
+  --glow: 24%;
+  background: var(--island-active);
+  box-shadow: inset 0 0 0 1px var(--ring-active), 0 2px 10px color-mix(in srgb, var(--shadow) 70%, transparent);
+}
+
+.frame.floating {
+  box-shadow: inset 0 0 0 1px var(--info), 0 16px 40px var(--shadow);
+}
+
+.frame.floating.active {
+  box-shadow: inset 0 0 0 1px var(--ring-active), 0 16px 40px var(--shadow);
+}
+
+/* One text row: the border label, then a Claude pane's status line items and
+   "⋯" for the ones that do not fit (header.js folds them; the label is cut
+   with an ellipsis last). The header is set in the theme's UI font at the
+   theme's header size and weight 600, bold runs included (a bold run only
+   changes its colour); the items are weight 400. A stacked pane's header is
+   only a little taller than that text, hence the line height. header.js
+   reads the padding and the gap below to fit the items, in one row and in
+   two (.two-row below).
+
+   Behind the header, a glow in the pane's colour (--pc, a Claude pane's
+   profile colour, set by frames.js; muted for any other pane), as on the
+   sidebar's cards: from the top left, brighter on the active pane (--glow),
+   full strength through the header's rows and fading out over the padding
+   below them. The terminal under it paints its own flat background. */
+.header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-header);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The glow's layer: under the header's text and over the island, since the
+   frame's z-index (frames.js) makes it a stacking context. It reaches one
+   pane padding below the header, where the mask fades it out. */
+.header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--pane-pad, 0px));
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 170% at 0 0, color-mix(in srgb, var(--pc, var(--muted)) var(--glow), transparent), transparent 70%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--pane-pad, 0px)), transparent);
+}
+
+/* Main's placeholder: an empty header, no glow. */
+.frame.empty .header::before {
+  content: none;
+}
+
+/* Two rows (header.js rows(), for a Claude pane in a tab with no stacked
+   panes or zoomed): the label and the chip on the first, which is a one-row
+   header tall, so the title sits on a one-row neighbour's line; the items
+   and "⋯" on the second, which is one terminal cell tall (--ch, set by
+   view.js), so the two are exactly the box's header. The ::after is the
+   break between them. Lines pack at the top: stretched, they would share
+   the header's height and lift the title off its neighbour's line. */
+.header.two-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+  align-content: flex-start;
+}
+
+.header.two-row::after {
+  content: "";
+  flex-basis: 100%;
+  height: 0;
+  order: 1;
+}
+
+/* The label takes the first row's room, so the chip never wraps off it and
+   the title is cut only when its own row is too narrow. The min-height keeps
+   the row when the label is empty and no chip shows; without it the second
+   row would move to the top. */
+.header.two-row .label {
+  flex: 1 1 0;
+  line-height: var(--pane-header);
+  min-height: var(--pane-header);
+}
+
+/* The second row's height goes on boxes that paint nothing, so the branch
+   and diff pills keep their one-row height. An .items with nothing shown
+   stays display: contents, so no empty box adds a gap before "⋯"; inside
+   it, the gaps are the header's, as the fold counts them. */
+.header.two-row .items:has(> .hitem:not([hidden])) {
+  display: flex;
+  align-items: center;
+  column-gap: inherit;
+  order: 2;
+  height: var(--ch);
+}
+
+.header.two-row .more {
+  order: 2;
+  height: var(--ch);
+}
+
+.header .label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Nerd Font icons exist only in the terminal font. */
+.header .label .icon {
+  font-family: var(--font-term);
+}
+
+/* A label's icon, glyph or picture, keeps a little room before the text. */
+.header .label .icon,
+.header .label .lic {
+  margin-right: 2px;
+}
+
+/* A worktree slot's number in a title, in a pane header and a sidebar row
+   alike. Inline with no vertical padding, so its fill never makes the row
+   taller. A pane with no profile colour gets it in grey. */
+.slot {
+  padding: 0 6px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, var(--muted)) 45%, transparent);
+  background: color-mix(in srgb, var(--pc, var(--muted)) 20%, transparent);
+  color: var(--pc, var(--muted));
+  font-size: 0.86em;
+  font-weight: 600;
+}
+
+/* A picture in place of tmux's glyph (border-label.js labelIcons): the SVG
+   from web/icons as a mask, filled with the run's colour. */
+.header .label .lic {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  background: currentColor;
+  /* Longhands: the mask shorthand would reset the image the .lic-* rules set. */
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.lic-claude { mask-image: url(icons/claude.svg); }
+.lic-deepseek { mask-image: url(icons/deepseek.svg); }
+.lic-kimi { mask-image: url(icons/kimi.svg); }
+.lic-sanity { mask-image: url(icons/sanity.svg); }
+.lic-terminal { mask-image: url(icons/terminal.svg); }
+.lic-wordpress { mask-image: url(icons/wordpress.svg); }
+
+/* The items sit in the header's own row (.items lays out nothing itself),
+   so one gap spaces the label, the items and "⋯". */
+.header .items {
+  display: contents;
+}
+
+.header .items[hidden],
+.header .hitem[hidden],
+.header .more[hidden],
+.header .lslot[hidden] {
+  display: none;
+}
+
+.hitem {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius);
+  color: var(--tone, var(--muted));
+  font-weight: 400;
+}
+
+/* On the active pane, untoned items sit halfway between muted and text:
+   easier to read, still below the hover's white. */
+.frame.active .hitem {
+  color: var(--tone, color-mix(in srgb, var(--muted) 50%, var(--text)));
+}
+
+.hitem.link {
+  cursor: pointer;
+}
+
+.hitem.link:hover,
+.header .more:hover {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+}
+
+.hitem .hicon {
+  font-family: var(--font-term);
+}
+
+/* Teamwork's "t.", bold as in the status line. */
+.hitem .hicon.bold {
+  font-weight: 700;
+}
+
+.hitem.kind-path,
+.hitem.kind-branch,
+.hitem.kind-merge {
+  font-size: calc(var(--font-size-header) - 1px);
+}
+
+/* The branch is a pill, and so are the diff item (header.js), a + and a −
+   in the added and removed colours, and the merge item, ⑂ in the warn
+   colour and the files not yet accepted (or ✓). */
+.hitem.kind-branch,
+.hitem.kind-review,
+.hitem.kind-merge {
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.hitem .mg {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.hitem .pm {
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+.hitem .pm .p {
+  color: var(--ok);
+}
+
+.hitem .pm .m {
+  color: var(--bad);
+}
+
+.header .more {
+  flex: none;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* ---- tones ------------------------------------------------------------------
+   A named colour for the tab row's running icons and its CPU and RAM mark, the
+   header's items and the "⋯" list (bar.js, resource-view.js, header.js,
+   menu.js): each class sets --tone, which the element uses as its text or its
+   fill. */
+.tone-count { --tone: var(--count); }
+.tone-claude { --tone: var(--claude); }
+.tone-personal { --tone: var(--personal); }
+.tone-work { --tone: var(--work); }
+.tone-alert { --tone: var(--alert); }
+.tone-sanity { --tone: var(--sanity); }
+.tone-obsidian { --tone: var(--obsidian); }
+.tone-ok { --tone: var(--ok); }
+.tone-warn { --tone: var(--warn); }
+.tone-bad { --tone: var(--bad); }
+
+/* ---- sidebar (sidebar.js) ----------------------------------------------------
+   The current tab's sidebar column, drawn from its program's view. Cards
+   (the profiles', the shells' and the running one) are rounded boxes with a
+   faint glow of their colour behind a small-caps title; pills, alerts and
+   links sit on the window background. Text is the UI font, every icon the
+   terminal font. Animations use only transform and opacity. */
+
+.sidebar {
+  position: absolute;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-small);
+  user-select: none;
+}
+
+.sidebar[hidden],
+.sidebar [hidden] {
+  display: none;
+}
+
+.sidebar .icon {
+  font-family: var(--font-term);
+}
+
+/* Each profile's colour, for its card header, bars, pills and links. */
+.sidebar .c-work { --pc: var(--work); }
+.sidebar .c-personal { --pc: var(--personal); }
+.sidebar .c-deepseek { --pc: var(--deepseek); }
+.sidebar .c-text { --pc: var(--text); }
+
+.sb-cards {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* A card, and the shells' list, which is drawn as one: its colour (the
+   profile's, else muted) glows faintly from the top left. The shells and the
+   running card have no --pc and stay neutral. */
+.sb-card,
+.sb-shells:not(:empty) {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 60px at 0 0, color-mix(in srgb, var(--pc, var(--muted)) 16%, transparent), transparent 70%),
+    var(--island);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 50%, transparent);
+}
+
+/* The card's ring is drawn over its contents, so the selected row's fill
+   does not hide it. */
+.sb-card::after,
+.sb-shells:not(:empty)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, var(--tab-ring)) 22%, var(--line));
+  pointer-events: none;
+}
+
+/* A card's title, and the shells' one: small caps after a glowing dot of the
+   card's colour. */
+.sb-head,
+.sb-shells-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 12px;
+  color: var(--pc, var(--muted));
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sb-head::before,
+.sb-shells-title::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pc, var(--muted));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--pc, var(--muted)) 70%, transparent);
+}
+
+.sb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-runcard .sb-head {
+  color: var(--muted);
+}
+
+.sb-runcard .sb-head::before {
+  content: none;
+}
+
+.sb-body {
+  padding: 2px 0 8px;
+}
+
+/* A session block: one click target, two lines. The gap between blocks is
+   clearly wider than those inside one, so each reads as a unit. */
+.sb-row {
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+/* One line each, so they need less room. */
+.sb-row.shellrow {
+  padding: 3px 0;
+}
+
+.sb-row:hover {
+  background: var(--chip);
+}
+
+/* The selected session: a bar and a fading tint in its card's colour. */
+.sb-row.current {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc, var(--accent)) 24%, var(--island)), var(--island));
+  box-shadow: inset 3px 0 0 var(--pc, var(--accent));
+}
+
+.sb-line1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  color: var(--text);
+  font-size: var(--font-size-ui);
+  white-space: nowrap;
+}
+
+.sb-row.current .sb-name {
+  color: var(--tab-active-text);
+  font-weight: 600;
+}
+
+.sb-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-tag {
+  flex: none;
+  color: var(--dim);
+}
+
+.sb-icon {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.sb-line2 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 10px 0 25px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.sb-ctx {
+  flex: none;
+  display: flex;
+  gap: 3px;
+}
+
+.lvl-ok { color: var(--ok); }
+.lvl-warn { color: var(--warn); }
+.lvl-bad { color: var(--bad); }
+
+.sb-model {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A model other than Opus (sidebar.js), so it is spotted in time. */
+.sb-model.other-model {
+  color: var(--warn);
+}
+
+.sb-effort {
+  flex: none;
+}
+
+.sb-cache {
+  flex: none;
+  margin-left: auto;
+  color: var(--bad);
+}
+
+/* The step of a command that works in steps, under the model line: the
+   step's number and name, the round and the skill, then a bar of one segment
+   per step (done, the current one, the rest). It dims while the session is
+   not working; the current segment's pulse is stepped from sidebar.js. */
+.sb-step {
+  padding: 5px 10px 0 25px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+}
+
+.sb-row:not(.st-working) .sb-step {
+  opacity: 0.5;
+}
+
+.sb-step-text {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.sb-step-n {
+  flex: none;
+  color: var(--accent);
+}
+
+.sb-step-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.sb-step-round,
+.sb-step-skill {
+  flex: none;
+}
+
+.sb-step-bar {
+  display: flex;
+  gap: 3px;
+  height: 3px;
+  margin-top: 3px;
+}
+
+.sb-step-bar i {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.sb-step-bar i.done {
+  background: color-mix(in srgb, var(--ok) 65%, var(--island));
+}
+
+.sb-step-bar i.now {
+  background: var(--accent);
+}
+
+/* The status dot. */
+.sb-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--dim);
+}
+
+.st-working .sb-dot {
+  border: 2px solid var(--tab-ring);
+  border-top-color: var(--pc, var(--info));
+}
+
+/* A session that waits on you, or is done, gets a halo round its dot. */
+.st-question .sb-dot { border: 0; background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); }
+.st-permission .sb-dot { border: 0; background: var(--alert); box-shadow: 0 0 0 3px color-mix(in srgb, var(--alert) 25%, transparent); }
+.st-done .sb-dot { border: 0; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+.st-paused .sb-dot { border: 0; background: var(--dim); }
+.st-paused .sb-icon { color: var(--warn); }
+.st-working .sb-icon { color: var(--info); }
+.st-done .sb-icon { color: var(--ok); }
+
+.st-idle.bgshell .sb-dot {
+  border: 0;
+  background: var(--info);
+}
+
+.st-idle.bgshell .sb-icon { color: var(--info); }
+
+/* The hub tab's session (it heads its card): a hub icon in the card's colour
+   with the status dot small on its corner, a solid blue one that fades while it works, and a
+   line between it and the card's other sessions. */
+.sb-hub {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  margin: 0 -2px;
+  color: var(--pc);
+}
+
+.sb-hub svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sb-hub .sb-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--island);
+  background: var(--dim);
+  box-shadow: none;
+}
+
+.hub.st-working .sb-dot { border: 1.5px solid var(--island); background: var(--info); }
+.hub.st-question .sb-dot { border: 1.5px solid var(--island); background: var(--warn); box-shadow: none; }
+.hub.st-permission .sb-dot { border: 1.5px solid var(--island); background: var(--alert); box-shadow: none; }
+.hub.st-done .sb-dot { border: 1.5px solid var(--island); background: var(--ok); box-shadow: none; }
+.hub.st-paused .sb-dot { border: 1.5px solid var(--island); background: var(--dim); }
+.hub .sb-name { color: var(--pc); }
+
+/* Grey (idle or paused), the hub icon stands alone, as on its tab: the dot
+   shows only when it has something to say. */
+.hub.st-idle .sb-hub .sb-dot,
+.hub.st-paused .sb-hub .sb-dot { display: none; }
+
+.sb-row.hub:not(:last-child)::after {
+  content: '';
+  display: block;
+  height: 1px;
+  /* On the block's bottom edge, over its padding. */
+  margin: 8px 10px -8px;
+  flex: 0 0 calc(100% - 20px); /* a line of its own in a ticket's row */
+  background: var(--line);
+}
+
+/* A session that waits on you colours its name and icon too. */
+.st-question .sb-name,
+.st-question .sb-icon { color: var(--warn); }
+.st-permission .sb-name,
+.st-permission .sb-icon { color: var(--alert); }
+
+/* Usage, in its own darker well at the card's foot. */
+.sb-usage {
+  margin: 8px 6px 0;
+  padding: 8px 8px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+
+.sb-meter {
+  display: grid;
+  grid-template-columns: 14px 30px 44px 1fr;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.sb-u-icon {
+  font-size: 12px;
+}
+
+.sb-u-pct {
+  display: flex;
+  gap: 2px;
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.sb-u-num {
+  font-weight: 600;
+}
+
+.sb-u-stale {
+  color: var(--warn);
+}
+
+.sb-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.sb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pc, var(--text));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--pc, var(--text)) 60%, transparent);
+}
+
+/* The percentage and bar turn warn from 70% and alert from 90%. */
+.sb-meter.heat-warn .sb-u-num { color: var(--warn); }
+.sb-meter.heat-warn .sb-bar i { background: var(--warn); }
+.sb-meter.heat-alert .sb-u-num { color: var(--alert); }
+.sb-meter.heat-alert .sb-bar i { background: var(--alert); }
+
+.sb-u-rest {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sb-u-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pace-ok { color: var(--ok); }
+.pace-warn { color: var(--warn); }
+.pace-bad { color: var(--bad); }
+
+.sb-balance {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  white-space: nowrap;
+}
+
+.sb-amount {
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.sb-peak {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.sb-peak.pace-ok { background: var(--ok); }
+.sb-peak.pace-bad { background: var(--bad); }
+
+/* Shells: a neutral card (above), parted from the profile cards, when there
+   are any, by the gap. */
+.sb-shells:not(:empty) {
+  padding-bottom: 5px;
+}
+
+.sb-cards:not(:empty) + .sb-shells:not(:empty) {
+  margin-top: var(--gap);
+}
+
+.shellrow .sb-line1 {
+  color: var(--muted);
+}
+
+/* Pills (the tab suggestions): wrapping outlines, the count a round badge on
+   a faint fill at the end, so they read apart from the filled quick links. */
+.sb-pills {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 12px 10px 6px;
+}
+
+.sb-pills:empty,
+.sb-alerts:empty,
+.sb-links:empty {
+  display: none;
+}
+
+.sb-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1px 0 8px;
+  border: 1px solid color-mix(in srgb, var(--pc) 35%, var(--island));
+  border-radius: 9px;
+  background: transparent;
+  color: color-mix(in srgb, var(--pc) 70%, var(--island));
+  font-family: var(--font-ui);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.sb-pill:hover {
+  color: var(--pc);
+}
+
+.sb-count {
+  min-width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--pc) 22%, var(--island));
+  color: var(--pc);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.sb-spacer {
+  flex: 1 0 0;
+}
+
+/* An alert from a session with no pane here: not a click target. */
+.sb-alert {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+.sb-alert.st-question .sb-a-icon { color: var(--warn); }
+.sb-alert.st-permission .sb-a-icon { color: var(--alert); }
+.sb-alert.st-done .sb-a-icon { color: var(--ok); }
+
+.sb-a-project {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quick links: a filled pill per project in its profile's colour, then the
+   shell link as plain text. The block is the card's positioning box. */
+.sb-links {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 10px;
+  font-size: var(--font-size-ui);
+  line-height: 1.5;
+}
+
+.sb-link,
+.sb-link-tree,
+.sb-hint,
+.sb-stop {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A name too long for the block is cut. */
+.sb-link-item {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sb-link-pill {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--pc) 18%, var(--island));
+  color: color-mix(in srgb, var(--pc) 75%, var(--island));
+  font-size: 11.5px;
+}
+
+.sb-link-item:hover .sb-link-pill {
+  background: color-mix(in srgb, var(--pc) 28%, var(--island));
+}
+
+.sb-link-pill .sb-link {
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 9px;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-link-pill .sb-link:hover {
+  color: var(--text);
+}
+
+.sb-shell-link {
+  padding: 0 4px;
+  color: var(--text);
+}
+
+/* A project's card of trees: hidden until its link is hovered, as wide as
+   the links block (the sidebar clips sideways) and directly above the link's
+   row (sidebar.js sets its bottom), so the mouse reaches it without crossing
+   another link. */
+.sb-link-card {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  right: 10px;
+  box-sizing: border-box;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--raise);
+  box-shadow: 0 4px 14px var(--shadow);
+  line-height: 1.65;
+}
+
+.sb-link-item:hover .sb-link-card {
+  display: block;
+}
+
+.sb-lc-title {
+  margin-bottom: 1px;
+  overflow: hidden;
+  color: var(--pc);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-link-tree {
+  display: flex;
+  gap: 8px;
+  box-sizing: content-box;
+  width: 100%;
+  margin: 0 -3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sb-link-tree:hover {
+  background: var(--line);
+}
+
+.sb-lt-n {
+  flex: none;
+  width: 42px;
+  color: var(--muted);
+}
+
+.sb-lt-branch {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.sb-lt-branch.free {
+  color: var(--dim);
+}
+
+/* A Nerd Font glyph draws wider than its advance, so these get room for it. */
+.sb-pie,
+.sb-r-icon,
+.sb-shell-link .icon {
+  display: inline-block;
+  min-width: 1.4em;
+}
+
+/* The running card. */
+.sb-run {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sb-run.stale {
+  color: var(--alert);
+}
+
+.sb-r-words {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-r-end {
+  flex: none;
+  margin-left: auto;
+}
+
+.sb-stop {
+  padding: 0 5px;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 11px;
+}
+
+.sb-stop:hover {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+}
+
+.sb-stop.armed,
+.sb-stop.armed:hover {
+  background: var(--alert);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 0 8px var(--alert);
+}
+
+.sb-r-state.failed {
+  color: var(--alert);
+}
+
+/* Hints, in the same card after a separator. */
+.sb-hints {
+  padding: 3px 10px 8px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.sb-hints.separated {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.sb-hint {
+  color: var(--muted);
+}
+
+.sb-hint:disabled {
+  cursor: default;
+}
+
+.sb-hint.selected {
+  color: var(--text);
+}
+
+.sb-hint-sep {
+  color: var(--dim);
+}
+
+.sb-hint-explain {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dotted var(--line);
+  color: var(--muted);
+}
+
+/* No readable answer from the program: one line in the sidebar's place. */
+.sidebar.silent > :not(.sb-silent) {
+  display: none;
+}
+
+.sb-silent {
+  margin: 0;
+  padding: 10px;
+  color: var(--muted);
+  font-size: var(--font-size-ui);
+  overflow-wrap: anywhere;
+}
+
+/* A terminal sits inside its island, the island's padding round it, so its
+   corners stay square. It is clipped to its own box except on the right,
+   where the padding less the ring's pixel shows: the active pane's scrollbar
+   is moved there (below), off the last column of text. */
+.pane {
+  position: absolute;
+  clip-path: inset(0 calc(1px - var(--pane-pad)) 0 0);
+}
+
+/* Hidden with CSS, not removed: xterm.js stops drawing terminals that are not
+   visible, and hidden tabs keep parsing their output. */
+.pane.hidden {
+  display: none;
+}
+
+/* Main's placeholder shell, under the empty panel: unseen but still shown, not
+   display: none, so its terminal keeps the keyboard focus and tmux's shortcuts
+   typed there still run. */
+.pane.placeholder {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The panel (panel.js): an island like a pane's, above the pane area (its own
+   stacking context, so above every floating pane) and below #overlay and the
+   notices. While it has the keyboard it takes the active pane's island and
+   ring. Its header is a pane header's height (--pane-header, set by
+   panel.js as the boxes round it). */
+.panel {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--island);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tab-ring) 22%, var(--line)), 0 2px 8px color-mix(in srgb, var(--shadow) 50%, transparent);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui);
+  outline: none;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* A parked panel (its tab not current, the viewer kept mounted): out of
+   sight and out of reach, but still laid out, so its frame keeps its size,
+   scroll and painted page for the tab's return. */
+.panel.parked {
+  visibility: hidden;
+}
+
+.panel.keyboard {
+  background: var(--island-active);
+  box-shadow: inset 0 0 0 1px var(--ring-active), 0 2px 10px color-mix(in srgb, var(--shadow) 70%, transparent);
+}
+
+.panel-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--pane-header);
+  box-sizing: border-box;
+  padding: 0 4px 0 12px;
+  font-size: var(--font-size-header);
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.panel-title {
+  flex: none;
+  font-weight: 700;
+}
+
+.panel-subtitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.panel-refresh,
+.panel-toggle,
+.panel-close {
+  flex: none;
+  width: 24px;
+  height: calc(var(--pane-header) - 2px);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-term);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panel-refresh:hover,
+.panel-toggle:hover,
+.panel-close:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+
+.panel-refresh[hidden],
+.panel-close[hidden],
+.panel-nav[hidden],
+.panel-action[hidden] {
+  display: none;
+}
+
+/* Back and forward, at the start of the header, for a viewer that keeps a
+   list (panel.js setNav): sized and lit as the header's other buttons; one
+   with nowhere to go is faded. The header's left padding is kept by the
+   buttons themselves, so the nav sits nearer the edge than the title. */
+.panel-nav {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  margin-left: -8px;
+}
+
+.panel-back,
+.panel-forward {
+  width: 22px;
+  height: calc(var(--pane-header) - 2px);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panel-back:hover:not(:disabled),
+.panel-forward:hover:not(:disabled) {
+  background: var(--chip);
+  color: var(--text);
+}
+
+.panel-back:disabled,
+.panel-forward:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The viewer's named button (panel.js setAction), a chip before refresh,
+   cut with an ellipsis when the header runs short. */
+.panel-action {
+  flex: none;
+  max-width: 220px;
+  height: calc(var(--pane-header) - 4px);
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: var(--chip);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-header);
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.panel-action:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--chip) 70%, var(--text));
+}
+
+/* The toggle shows where it goes: full view from the docked position, and
+   back to the viewer's dock (side view, or the pane below for a below
+   viewer, .dock-below). */
+.panel .to-side,
+.panel .to-below,
+.panel.full .to-full {
+  display: none;
+}
+
+.panel.full:not(.dock-below) .to-side,
+.panel.full.dock-below .to-below {
+  display: inline;
+}
+
+.panel-body {
+  box-sizing: border-box; /* panel.js holdSize sets its outer size */
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  user-select: text;
+}
+
+/* The empty panel (empty-panel.js) over the placeholder's island: see-through,
+   so the island's own background and ring show; the button is the accent as
+   on the overlay card, the hint muted. view.js sets its z-index between the
+   placeholder's terminal and the floating panes. */
+.empty-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 12px;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui);
+  text-align: center;
+  user-select: none;
+}
+
+.empty-panel[hidden] {
+  display: none;
+}
+
+.empty-title {
+  font-size: 15px;
+}
+
+.empty-new {
+  padding: 6px 20px;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-hint {
+  color: var(--muted);
+}
+
+/* The thin scrollbar (its width and colours are in the theme): xterm.js shows
+   it under the mouse and while scrolling; on the active pane it stays shown
+   whenever there is scrollback (pane-terminal.js marks .scrollable). xterm.js
+   sizes it inline at its default 14 px, hence !important; its own width
+   option would also turn on the overview ruler, which slows typing. It sits
+   in the pane's right padding, ending a pixel inside the island, clear of the
+   ring: xterm.js places it inline at the terminal's right edge, so it is
+   moved with a transform rather than its position. */
+.xterm .xterm-scrollable-element > .scrollbar.vertical,
+.xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  width: var(--scrollbar-width) !important;
+}
+
+/* Round ends on the thumb. */
+.xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  border-radius: calc(var(--scrollbar-width) / 2);
+}
+
+.pane .xterm .xterm-scrollable-element > .scrollbar.vertical {
+  transform: translateX(calc(var(--pane-pad) - 1px));
+}
+
+.pane.active.scrollable .xterm .xterm-scrollable-element > .scrollbar.vertical {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.divider {
+  position: absolute;
+  z-index: 3;
+  background: transparent;
+  touch-action: none;
+}
+
+.divider.vertical {
+  cursor: col-resize;
+}
+
+.divider.horizontal {
+  cursor: row-resize;
+}
+
+/* A pane in tmux's copy or view mode (pane-terminal.js): the position badge
+   at its top right, and the one-line note for a screen the app does not
+   draw, centred at its top. Children of the terminal's element, so they
+   follow its stacking. */
+.pane-badge {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  z-index: 5;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--warn);
+  color: var(--bg);
+  font-family: var(--font-term);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.pane-note {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 5;
+  max-width: calc(100% - 24px);
+  padding: 4px 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: var(--raise);
+  color: var(--text);
+  font-size: var(--font-size-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.pane-badge[hidden], .pane-note[hidden] {
+  display: none;
+}
+
+/* Off-screen but laid out, so the probe terminal measures a real cell. */
+.probe {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 2000px;
+  height: 2000px;
+  visibility: hidden;
+}
+
+/* ---- overlay card and toast ---------------------------------------------- */
+
+#notice {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--backdrop);
+  font-family: var(--font-ui, system-ui);
+}
+
+#notice[hidden] {
+  display: none;
+}
+
+/* The restore cover (view.js showWait): opaque, so the tabs moving into place
+   under it do not show. */
+#notice.wait {
+  background: var(--bg, Canvas);
+}
+
+#notice .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 80%;
+  padding: 22px 30px;
+  background: var(--raise, Canvas);
+  color: var(--text, CanvasText);
+  border-radius: var(--radius, 0);
+  box-shadow: 0 0 0 1px var(--line, CanvasText), 0 20px 50px var(--shadow, transparent);
+  font-size: 15px;
+}
+
+#notice-text {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#notice button {
+  padding: 6px 20px;
+  border: 0;
+  border-radius: calc(var(--radius, 1px) - 1px);
+  background: var(--accent, AccentColor);
+  color: var(--bg, Canvas);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#notice button[hidden] {
+  display: none;
+}
+
+/* ---- menus and questions (menu.js, question.js) ---------------------------- */
+
+/* The see-through layer over the whole window while a menu or question is
+   open: a press on it closes them (view.js). Under the notice card and the
+   toast. */
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+}
+
+#overlay[hidden] {
+  display: none;
+}
+
+.menu {
+  position: fixed;
+  box-sizing: border-box;
+  min-width: 232px;
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--raise);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--tab-ring), 0 14px 36px var(--shadow);
+  font-size: var(--font-size-ui);
+  user-select: none;
+  outline: none;
+}
+
+.menu-title {
+  margin-bottom: 4px;
+  padding: 4px 10px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.menu-title[hidden] {
+  display: none;
+}
+
+.menu-item {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.menu-label {
+  display: flex;
+  gap: 8px;
+}
+
+/* The icon column of the pane header's "⋯" list: one fixed width, wide
+   enough for an emoji, so every name starts at the same place whatever its
+   icon, or with none (menu.js keeps the empty slot). */
+.menu-icon {
+  flex: none;
+  width: 1.5em;
+  color: var(--tone, inherit);
+  font-family: var(--font-term);
+  text-align: center;
+}
+
+.menu-icon[hidden] {
+  display: none;
+}
+
+.menu-key {
+  color: var(--dim);
+}
+
+.menu-item.current {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+}
+
+.menu-item.current .menu-key {
+  color: var(--muted);
+}
+
+.menu-item.alert {
+  color: var(--alert);
+}
+
+.menu-item.greyed {
+  color: var(--dim);
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.question {
+  position: fixed;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--raise);
+  color: var(--text);
+  box-shadow: 0 14px 36px var(--shadow);
+  font-size: var(--font-size-ui);
+  outline: none;
+}
+
+.q-label {
+  margin-bottom: 7px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.q-field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--tab-ring);
+  font-family: var(--font-term);
+  font-size: var(--font-size-ui);
+  outline: none;
+}
+
+.q-hint {
+  margin-top: 7px;
+  color: var(--dim);
+  font-size: var(--font-size-small);
+}
+
+.q-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.q-buttons button {
+  padding: 5px 16px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.q-buttons .q-yes {
+  background: var(--alert);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.q-field[hidden], .q-buttons[hidden], .q-hint[hidden] {
+  display: none;
+}
+
+/* The toast: one line at the bottom right that fades in and out over
+   --flash-ms (view.js); view.js restarts the animation for each notice. */
+#flash {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 10px 14px;
+  background: var(--raise);
+  color: var(--text);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--line), 0 12px 34px var(--shadow);
+  font-size: var(--font-size-ui);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+#flash.show {
+  animation: flash var(--flash-ms) ease both;
+}
+
+#flash .bar {
+  flex: none;
+  align-self: stretch;
+  width: 3px;
+  border-radius: var(--radius);
+  background: var(--info);
+}
+
+/* Held by voice mode (view.js): shown, no fade, until replaced or hidden. */
+#flash.held {
+  opacity: 1;
+  transform: none;
+}
+
+/* The held popup's countdown along its bottom edge: one finite animation over
+   --countdown-ms (view.js), paused in place while a phrase is judged. */
+#flash .countdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+#flash .countdown[hidden] {
+  display: none;
+}
+
+#flash .countdown i {
+  display: block;
+  height: 100%;
+  background: var(--warn);
+  transform-origin: left;
+  animation: countdown var(--countdown-ms, 1000ms) linear both;
+}
+
+#flash .countdown.paused i {
+  animation-play-state: paused;
+}
+
+@keyframes countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* Voice mode's numbers (numbers.js): a layer over the tab row and the
+   sidebar, under the menus' layer (#overlay) and the popup; each badge
+   centred vertically on its tab or row, over the tab's left edge (mostly
+   inside, so it does not cover the tab before) or just inside the row's
+   right edge, where the sidebar column ends. */
+#numbers {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+#numbers[hidden] {
+  display: none;
+}
+
+.number-badge {
+  position: absolute;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--warn);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 2px 6px var(--shadow);
+}
+
+.number-badge.at-left {
+  transform: translate(-30%, -50%);
+}
+
+.number-badge.at-right {
+  transform: translate(-100%, -50%);
+}
+
+/* The highlight (highlight.js): a thin ring on one element, and a scrim over
+   the rest of the page that is the ring's own shadow, so the element is never
+   touched and a redrawn row stays marked. Under the menus and the popup. It
+   fades in once and then stands still: an endless animation would make the
+   page draw non-stop, which delays typed characters. */
+#highlight {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#highlight[hidden] {
+  display: none;
+}
+
+#highlight i {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--warn);
+  border-radius: 6px;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 40%, transparent);
+  animation: highlight-in 120ms ease-out;
+}
+
+@keyframes highlight-in {
+  from { opacity: 0; }
+}
+
+@keyframes flash {
+  0% { opacity: 0; transform: translateY(10px); }
+  8%, 82% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+
+/* ---- Ticket lifecycle (lifecycle.js) -------------------------------------------
+   A ticket's nine stages: the current one beside a session's model in the
+   sidebar, over a bar of them all, a chip in the pane header and the table the
+   chip opens. Done is --ok (softened in the bar), the current stage --info
+   (glowing as a dot), pending a solid grey (a segment) or a ring (a dot),
+   skipped hatched (a segment) or a filled --dim dot. The age is --warn from 3
+   working days, --bad from 6. */
+
+.sb-life:empty {
+  display: none;
+}
+
+/* In the sidebar the stage shares the model's line and its bar runs under
+   both: the row becomes a wrapping flex box and the wrappers drop out of the
+   layout. A stage that does not fit beside the model (a narrow sidebar, a
+   long name) wraps to a line of its own. Static: it says where the ticket
+   stands, not whether the session is working. */
+.sb-row:has(.life-line) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sb-row:has(.life-line) > * {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.sb-row:has(.life-line) > .sb-line2 {
+  flex: 0 1 auto;
+}
+
+.sb-life:not(:empty),
+.life-line {
+  display: contents;
+}
+
+.life-text {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: calc(100% - 25px); /* on its own line, no further left than the bar */
+  margin-left: auto;
+  padding: 1px 10px 0 0;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.life-n {
+  flex: none;
+  color: var(--info);
+}
+
+.life-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.life-src {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.life-age.age-warn {
+  color: var(--warn);
+}
+
+.life-age.age-old {
+  color: var(--bad);
+}
+
+.life-bar {
+  display: flex;
+  flex: 0 0 calc(100% - 35px);
+  gap: 3px;
+  height: 3px;
+  margin: 5px 10px 0 25px;
+}
+
+.life-bar i {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.life-bar i.done {
+  background: color-mix(in srgb, var(--ok) 65%, var(--island));
+}
+
+.life-bar i.now {
+  background: var(--info);
+}
+
+.life-bar i.skip {
+  background: repeating-linear-gradient(135deg, var(--dim) 0 2px, transparent 2px 4px);
+}
+
+/* The header chip's stage marks and the table's markers: small squares with
+   a 2px radius. */
+.lchip-dots,
+.ltable-mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.lchip-dots i,
+.ltable-mark i {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+
+.lchip-dots i.done,
+.ltable-mark i.done {
+  background: var(--ok);
+}
+
+.lchip-dots i.now,
+.ltable-mark i.now {
+  background: var(--info);
+  box-shadow: 0 0 5px var(--info);
+}
+
+.lchip-dots i.pend,
+.ltable-mark i.pend {
+  border: 1.5px solid var(--muted);
+}
+
+.lchip-dots i.skip,
+.ltable-mark i.skip {
+  background: var(--dim);
+}
+
+/* The header's chip, at its right edge after the items and "⋯"; it never
+   folds (header.js). */
+.header .lslot {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+/* With a chip, the header's right padding shrinks so the chip sits near the
+   island's edge. header.js reads the padding again whenever the chip comes
+   or goes, or the header changes rows, so the fold stays exact. In two rows
+   the padding stays, so the second row's items keep theirs, and only the
+   chip moves toward the edge. */
+.header:not(.two-row):has(> .lslot:not([hidden])) {
+  padding-right: 4px;
+}
+
+/* At most the row's width, so a chip wider than a very narrow pane's row
+   still never wraps off it: it runs past the island's edge, as in one row. */
+.header.two-row .lslot {
+  max-width: 100%;
+  margin-right: -8px;
+}
+
+.lchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 17px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.lchip:hover {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+}
+
+/* The table, on the overlay layer as a menu is. */
+.ltable {
+  position: fixed;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 8px 0;
+  border-radius: 6px;
+  background: var(--raise);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line), 0 6px 20px var(--shadow);
+  font-size: var(--font-size-ui);
+  user-select: none;
+  outline: none;
+}
+
+.ltable-title {
+  margin-bottom: 4px;
+  padding: 0 12px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ltable-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 12px;
+}
+
+.ltable-mark {
+  justify-content: center;
+  width: 12px;
+}
+
+.ltable-name {
+  flex: none;
+  width: 70px;
+}
+
+.ltable-detail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ltable-row.now {
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+}
+
+.ltable-row.pend .ltable-name {
+  color: var(--muted);
+}
+
+.ltable-row.skip .ltable-name,
+.ltable-row.skip .ltable-detail {
+  color: var(--dim);
+}
+
+.ltable-row.skip .ltable-name {
+  text-decoration: line-through;
+}
+
+.ltable-foot {
+  margin-top: 4px;
+  padding: 6px 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--font-size-small);
+}
+
+.ltable-foot.link {
+  cursor: pointer;
+}
+
+.ltable-foot.link:hover {
+  color: var(--text);
+}
+
+/* ---- Windows' "Animation effects" off --------------------------------------
+   Last in the file, so it wins over the rules above and over
+   vendor/xterm.css, whose scrollbar fades the last rule turns off. The
+   sidebar's marks move in sidebar.js, which reads the same setting. */
+@media (prefers-reduced-motion: reduce) {
+  .mic-levels i { transition: none; }
+
+  /* The popup keeps an animation of the same name and length with nothing
+     moving in it: view.js shows a waiting message when it ends. */
+  #flash.show { animation-fill-mode: none; }
+  @keyframes flash { from, to { opacity: 1; transform: none; } }
+  #flash .countdown i { display: none; }
+  #highlight i { animation: none; }
+
+  .xterm .xterm-scrollable-element > .visible,
+  .xterm .xterm-scrollable-element > .invisible.fade { transition: none; }
+}

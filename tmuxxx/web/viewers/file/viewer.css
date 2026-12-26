@@ -1,0 +1,453 @@
+/* The file viewer (viewer.js), scoped to the panel body (.viewer-file): a
+   Markdown note laid out and spaced as GitHub draws one, in the app's
+   colours (app.css, theme.js), or a text file with its line numbers in the
+   panes' font. Wikilinks take the Obsidian colour; callouts their tone. */
+
+.viewer-file {
+  --fv-hl-keyword: var(--term-magenta);
+  --fv-hl-entity: var(--term-blue);
+  --fv-hl-constant: var(--term-yellow);
+  --fv-hl-string: var(--term-green);
+  --fv-hl-variable: var(--term-cyan);
+  --fv-hl-comment: var(--muted);
+  --fv-hl-tag: var(--term-red);
+  position: relative;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui);
+  color: var(--text);
+}
+
+/* A diagram filling the panel stops the note scrolling under it. */
+.viewer-file.fv-noscroll {
+  overflow: hidden;
+}
+
+.viewer-file .fv-message {
+  padding: 16px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.viewer-file .fv-cut {
+  margin: 10px 16px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--warn);
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--warn) 12%, var(--island));
+  color: var(--text);
+}
+
+/* The text view: a number column beside the code, both in the panes' font,
+   neither wrapping; the page scrolls sideways as a whole. */
+.viewer-file .fv-plain {
+  padding: 8px 0 16px;
+}
+
+.viewer-file .fv-text {
+  display: flex;
+  min-width: max-content;
+  font-family: var(--font-term);
+  font-size: var(--font-size-term);
+  line-height: 1.45;
+}
+
+.viewer-file .fv-nums,
+.viewer-file .fv-code {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.viewer-file .fv-nums {
+  flex: none;
+  padding: 0 10px 0 12px;
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+}
+
+.viewer-file .fv-code {
+  padding: 0 16px 0 6px;
+}
+
+.viewer-file .fv-code code {
+  font: inherit;
+}
+
+/* The Markdown page. */
+.viewer-file .fv-md {
+  padding: 16px 22px 24px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.viewer-file .fv-md > :first-child {
+  margin-top: 0;
+}
+
+.viewer-file .fv-md h1,
+.viewer-file .fv-md h2,
+.viewer-file .fv-md h3,
+.viewer-file .fv-md h4,
+.viewer-file .fv-md h5,
+.viewer-file .fv-md h6 {
+  margin: 20px 0 10px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.viewer-file .fv-md h1 {
+  font-size: 1.75em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--line);
+}
+
+.viewer-file .fv-md h2 {
+  font-size: 1.3em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--line);
+}
+
+.viewer-file .fv-md h3 { font-size: 1.15em; }
+.viewer-file .fv-md h4 { font-size: 1em; }
+.viewer-file .fv-md h5 { font-size: 0.9em; }
+.viewer-file .fv-md h6 { font-size: 0.85em; color: var(--muted); }
+
+.viewer-file .fv-md p,
+.viewer-file .fv-md ul,
+.viewer-file .fv-md ol,
+.viewer-file .fv-md blockquote,
+.viewer-file .fv-md table,
+.viewer-file .fv-md pre,
+.viewer-file .fv-md details {
+  margin: 0 0 12px;
+}
+
+.viewer-file .fv-md a {
+  color: var(--info);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.viewer-file .fv-md a:hover {
+  text-decoration: underline;
+}
+
+.viewer-file .fv-md .md-wikilink {
+  color: var(--obsidian);
+}
+
+.viewer-file .fv-md .md-dead {
+  color: var(--muted);
+}
+
+.viewer-file .fv-md code {
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  background: var(--raise);
+  font-family: var(--font-term);
+  font-size: 85%;
+}
+
+.viewer-file .fv-md pre {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--raise);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.viewer-file .fv-md pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.viewer-file .fv-md ul,
+.viewer-file .fv-md ol {
+  padding-left: 1.6em;
+}
+
+.viewer-file .fv-md li {
+  margin: 2px 0;
+}
+
+.viewer-file .fv-md li > input[type="checkbox"] {
+  margin: 0 0.5em 0 -1.3em;
+  vertical-align: -1px;
+  accent-color: var(--info);
+}
+
+.viewer-file .fv-md li:has(> input[type="checkbox"]) {
+  list-style: none;
+}
+
+.viewer-file .fv-md blockquote {
+  padding: 0 1em;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+.viewer-file .fv-md hr {
+  height: 1px;
+  margin: 18px 0;
+  border: 0;
+  background: var(--line);
+}
+
+.viewer-file .fv-md table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+}
+
+.viewer-file .fv-md th,
+.viewer-file .fv-md td {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.viewer-file .fv-md th {
+  font-weight: 600;
+}
+
+.viewer-file .fv-md tr:nth-child(2n) td {
+  background: color-mix(in srgb, var(--raise) 60%, transparent);
+}
+
+.viewer-file .fv-md img {
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+.viewer-file .fv-md mark {
+  background: color-mix(in srgb, var(--warn) 35%, transparent);
+  color: inherit;
+}
+
+.viewer-file .fv-md kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--chip);
+  font-family: var(--font-term);
+  font-size: 85%;
+}
+
+/* The frontmatter: a folded table of the note's properties. */
+.viewer-file .fv-md .md-props {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.viewer-file .fv-md .md-props summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.viewer-file .fv-md .md-props table {
+  margin: 8px 0 2px;
+  color: var(--text);
+}
+
+.viewer-file .fv-md .md-props th {
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* Callouts, by tone. */
+.viewer-file .fv-md .md-callout {
+  --fv-tone: var(--info);
+  padding: 8px 14px;
+  border-left: 3px solid var(--fv-tone);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--fv-tone) 12%, var(--island));
+}
+
+.viewer-file .fv-md .md-tone-info { --fv-tone: var(--info); }
+.viewer-file .fv-md .md-tone-ok { --fv-tone: var(--ok); }
+.viewer-file .fv-md .md-tone-warn { --fv-tone: var(--warn); }
+.viewer-file .fv-md .md-tone-bad { --fv-tone: var(--bad); }
+.viewer-file .fv-md .md-tone-obsidian { --fv-tone: var(--obsidian); }
+.viewer-file .fv-md .md-tone-muted { --fv-tone: var(--muted); }
+
+.viewer-file .fv-md .md-callout-title {
+  margin-bottom: 2px;
+  color: var(--fv-tone);
+  font-weight: 600;
+}
+
+.viewer-file .fv-md summary.md-callout-title {
+  cursor: pointer;
+  user-select: none;
+}
+
+.viewer-file .fv-md .md-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Diagrams: the diagram kit's box and controls, in the app's colours. */
+.viewer-file .fv-diagram {
+  position: relative;
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--island);
+  overflow: hidden;
+}
+
+.viewer-file .fv-diagram > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* ⛶: the box covers the panel's body where it is scrolled to (diagram.js
+   sets its top and the body's height). */
+.viewer-file .fv-diagram.fv-full {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: var(--fv-full-height) !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.viewer-file .fv-diagram-error {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--bad);
+  white-space: pre-wrap;
+}
+
+.viewer-file .fv-diagram .svg-pan-zoom-control-background {
+  fill: var(--chip);
+  fill-opacity: 0.9;
+}
+
+.viewer-file .fv-diagram .svg-pan-zoom-control-element {
+  fill: var(--text);
+}
+
+.viewer-file .fv-diagram .svg-pan-zoom-control {
+  cursor: pointer;
+}
+
+.viewer-file .fv-diagram-full {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+.viewer-file .fv-diagram-full:hover {
+  opacity: 1;
+}
+
+/* The kit's node classes (:::reused and the rest) on the theme's tones. */
+.viewer-file .fv-diagram .node.reused { --fv-node: var(--muted); }
+.viewer-file .fv-diagram .node.accent { --fv-node: var(--info); }
+.viewer-file .fv-diagram .node.good { --fv-node: var(--ok); }
+.viewer-file .fv-diagram .node.warn { --fv-node: var(--warn); }
+.viewer-file .fv-diagram .node.bad { --fv-node: var(--bad); }
+
+.viewer-file .fv-diagram .node:is(.reused, .accent, .good, .warn, .bad) :is(rect, polygon, circle, path) {
+  fill: color-mix(in srgb, var(--fv-node) 18%, var(--island)) !important;
+  stroke: var(--fv-node) !important;
+}
+
+.viewer-file .fv-diagram .node:is(.reused, .accent, .good, .warn, .bad) :is(.nodeLabel, span) {
+  color: var(--fv-node) !important;
+}
+
+/* highlight.js's token colours, copied from the merge viewer's viewer.css,
+   which maps them as the diff viewer does. */
+.viewer-file .hljs-doctag,
+.viewer-file .hljs-keyword,
+.viewer-file .hljs-meta .hljs-keyword,
+.viewer-file .hljs-template-tag,
+.viewer-file .hljs-template-variable,
+.viewer-file .hljs-type,
+.viewer-file .hljs-variable.language_ {
+  color: var(--fv-hl-keyword);
+}
+
+.viewer-file .hljs-title,
+.viewer-file .hljs-title.class_,
+.viewer-file .hljs-title.class_.inherited__,
+.viewer-file .hljs-title.function_ {
+  color: var(--fv-hl-entity);
+}
+
+.viewer-file .hljs-attr,
+.viewer-file .hljs-attribute,
+.viewer-file .hljs-literal,
+.viewer-file .hljs-meta,
+.viewer-file .hljs-number,
+.viewer-file .hljs-operator,
+.viewer-file .hljs-variable,
+.viewer-file .hljs-selector-attr,
+.viewer-file .hljs-selector-class,
+.viewer-file .hljs-selector-id,
+.viewer-file .hljs-section {
+  color: var(--fv-hl-constant);
+}
+
+.viewer-file .hljs-regexp,
+.viewer-file .hljs-string,
+.viewer-file .hljs-meta .hljs-string {
+  color: var(--fv-hl-string);
+}
+
+.viewer-file .hljs-built_in,
+.viewer-file .hljs-symbol,
+.viewer-file .hljs-bullet {
+  color: var(--fv-hl-variable);
+}
+
+.viewer-file .hljs-comment,
+.viewer-file .hljs-code,
+.viewer-file .hljs-formula {
+  color: var(--fv-hl-comment);
+}
+
+.viewer-file .hljs-name,
+.viewer-file .hljs-quote,
+.viewer-file .hljs-selector-tag,
+.viewer-file .hljs-selector-pseudo {
+  color: var(--fv-hl-tag);
+}
+
+.viewer-file .hljs-section,
+.viewer-file .hljs-strong {
+  font-weight: bold;
+}
+
+.viewer-file .hljs-emphasis {
+  font-style: italic;
+}

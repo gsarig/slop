@@ -1,0 +1,11 @@
+{
+  "name": "tmuxxx-demo-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node check.mjs steps.mjs && node check.mjs hubs.mjs && W=1400 H=900 node check.mjs small.mjs && node check.mjs features.mjs && node check.mjs page.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

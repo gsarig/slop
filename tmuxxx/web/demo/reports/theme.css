@@ -1,0 +1,11 @@
+/* The reports' base, loaded first: what a browser gives a plain page that
+   report-kit.css and each report's own sheet do not set themselves. */
+
+:root { color-scheme: dark; }
+
+/* The timesheet's row under the pointer. */
+tr:hover { background: #1e2126; }
+
+/* A column with no cards, and a card's note. */
+.empty { text-align: center; }
+.note { margin-top: 0.4rem; }

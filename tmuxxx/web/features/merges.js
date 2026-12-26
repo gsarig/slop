@@ -1,0 +1,25 @@
+export default {
+  id: 'merges',
+  title: 'Merge conflicts',
+  text: [
+    'Your version, theirs and the result, above the session that resolves them.',
+    'There\'s no editor here either, because the editing happens in the chat. You tell Claude what to keep, check the result and accept each file.',
+  ],
+  shows: 'Claude is told which side to keep and resolves two files that conflict. Each one is then opened and accepted.',
+  wide: true,
+  start: { pane: '%6', viewer: 'merge' },
+  play: [
+    { wait: 1000, expect: '.mv-file-unresolved', text: 'eventTracker.ts' },
+    { click: '.pane[data-pane="%6"]' },
+    { key: 'Enter' },
+    { wait: 6500, expect: '.mv-file-auto', text: 'eventTracker.ts' },
+    { click: '.mv-file', text: 'eventTracker.ts' },
+    { wait: 500 },
+    { click: '.mv-bar button', text: 'Accept' },
+    { wait: 1200, expect: '.mv-file-resolved', text: 'eventTracker.ts' },
+    { click: '.mv-file', text: 'leafChangeHandler.ts' },
+    { wait: 500 },
+    { click: '.mv-bar button', text: 'Accept' },
+    { wait: 1800, expect: '.panel-subtitle', text: 'All resolved' },
+  ],
+};

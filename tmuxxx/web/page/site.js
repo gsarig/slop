@@ -1,0 +1,40 @@
+// The page's own words, and the one place for the app's name.
+
+const REPO = 'https://github.com/gsarig/slop';
+const GUIDE = `${REPO}/blob/main/tmuxxx/GUIDE.md`;
+
+// The last section: a prompt for the reader's own AI, and the guide it reads.
+export const BUILD = {
+  id: 'build',
+  title: 'Build your own',
+  text: [
+    'There\'s nothing here to install. If you\'d like something similar, I wrote a guide that you and your own AI can work through together. It asks, you decide, and you end up with an app that fits the way you work, not a copy of mine.',
+    'To start, give your AI this prompt:',
+  ],
+  prompt: `Help me build my own version of the app described in ${GUIDE}. Read the guide first, and follow its links when you need them. Before you write any code, ask me what I need and how I work. Then build the first version it describes, one step at a time, and let me try each step before you go on.`,
+  copy: 'Copy the prompt',
+  copied: 'Copied',
+  link: { text: 'Read the guide', url: GUIDE },
+};
+
+export const SITE = {
+  name: 'tmuxxx',
+  intro: [
+    'A Windows app for running many Claude Code sessions at once, on top of tmux. I built it for my own daily work.',
+    'The app itself isn\'t public. This is its real interface, running on made-up sessions, so go ahead and click around.',
+  ],
+  // In a narrow window, in place of the second line.
+  introNarrow: 'The app itself isn\'t public. These clips show its real interface, running on made-up sessions. On a wider screen you can click around in it.',
+  madeBy: 'Made by Giorgos Sarigiannidis.',
+  links: [
+    { text: 'Website', url: 'https://gsarigiannidis.gr' },
+    { text: 'GitHub', url: 'https://github.com/gsarig' },
+    { text: 'The code for this page', url: `${REPO}/tree/main/tmuxxx` },
+  ],
+  liveTitle: 'The app, live',
+  tryLive: 'Try it live',
+  play: 'Play the clip',
+  pause: 'Pause the clip',
+  retired: 'Retired',
+  toTop: 'Back to top ↑',
+};

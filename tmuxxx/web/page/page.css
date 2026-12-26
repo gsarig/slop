@@ -1,0 +1,390 @@
+/* The public page. `narrow` on the body (live.js) is the only thing the
+   layout goes by. --w and --h are a picture's size in the app (page.js). */
+
+@font-face {
+  font-family: "CaskaydiaMono Nerd Font";
+  src: url("../demo/fonts/CaskaydiaMonoNerdFont-Bold.ttf");
+  font-weight: 700;
+}
+
+:root {
+  color-scheme: dark;
+  /* Blue, so the app's near-black window stands out on it. */
+  --bg: #1e2c4a;
+  --island: #2a4270;
+  --line: #48669a;
+  --text: #f2f6fc;
+  --dim: #bccbe6;
+  --link: #9fd0ff;
+  --column: 1240px;
+  --side: 24px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+/* The glow stays still while the page scrolls over it. Not a fixed background
+   on the body: phones don't keep that still. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(50vw 75vh at 88% 8%, rgb(38 108 196 / 0.5), transparent 72%),
+    radial-gradient(60vw 70vh at 55% 100%, rgb(10 88 180 / 0.5), transparent 72%),
+    radial-gradient(45vw 60vh at 0% 25%, rgb(84 112 190 / 0.35), transparent 72%);
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font: 17px/1.55 "Segoe UI", system-ui, sans-serif;
+}
+
+/* Only a wide window downloads the terminal font. */
+h1, h2 {
+  margin: 0;
+  font-family: ui-monospace, Consolas, Menlo, monospace;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+body:not(.narrow) :is(h1, h2) {
+  font-family: "CaskaydiaMono Nerd Font", monospace;
+}
+
+h1 {
+  font-size: 40px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+p {
+  max-width: 720px;
+  margin: 10px 0 0;
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.narrow .if-wide,
+body:not(.narrow) .if-narrow {
+  display: none;
+}
+
+/* ---- the intro and the live app -------------------------------------------- */
+
+header {
+  padding-top: 44px;
+}
+
+header > :is(h1, p) {
+  width: min(100% - 2 * var(--side), var(--column));
+  max-width: none;
+  margin-inline: auto;
+}
+
+.live {
+  margin: 32px auto 0;
+}
+
+.live iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.narrow :is(.live, .shown .try) {
+  display: none;
+}
+
+/* ---- the menu -------------------------------------------------------------- */
+
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  margin-top: 28px;
+  padding: 7px var(--side);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  border-block: 1px solid var(--line);
+  background: rgb(30 44 74 / 0.8);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+nav a {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 6px;
+  color: var(--dim);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--island);
+  color: var(--text);
+}
+
+/* ---- the sections ---------------------------------------------------------- */
+
+main {
+  width: min(100% - 2 * var(--side), var(--column));
+  margin: 0 auto;
+}
+
+section {
+  padding: 56px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 48px;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 24px 48px;
+  align-items: center;
+}
+
+.feature.wide,
+.narrow .feature {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.badge {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--dim);
+  font: 400 13px "Segoe UI", system-ui, sans-serif;
+  vertical-align: middle;
+}
+
+.shown {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+/* As big as in the app at most, and never taller than the window. */
+.clip,
+.pictures {
+  position: relative;
+  width: min(100%, var(--w) * 1px, 84vh * var(--w) / var(--h));
+}
+
+.clip {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--island);
+  cursor: pointer;
+}
+
+.clip video,
+.pictures img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* Firefox gives a pressed video the keyboard, in place of its button. */
+.clip video {
+  pointer-events: none;
+}
+
+/* The app's picture and a phone's beside it, at one height: each column is as
+   wide as its picture's shape asks. */
+.pictures:has(img + img) {
+  display: grid;
+  grid-template-columns: 1.755fr 0.409fr;
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+}
+
+.mark {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.65);
+  opacity: 0;
+}
+
+.mark::before {
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.stopped .mark::before {
+  clip-path: polygon(12% 0, 100% 50%, 12% 100%);
+}
+
+.clip:is(:hover, :focus-visible, .stopped) .mark {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mark {
+    opacity: 1;
+  }
+}
+
+.try {
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--island);
+  color: var(--link);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.try:hover {
+  border-color: var(--link);
+}
+
+.to-top {
+  display: block;
+  grid-column: 1 / -1;
+  width: fit-content;
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.to-top:hover {
+  color: var(--link);
+}
+
+/* More to read under a clip. */
+h3 {
+  margin: 28px 0 0;
+  font-size: 18px;
+}
+
+.details h3:first-child {
+  margin-top: 0;
+}
+
+.details video {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin-top: 14px;
+  aspect-ratio: 1920 / 1180;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+video::cue {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 0.8em;
+}
+
+/* The prompt to copy. */
+blockquote {
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 18px 0 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--island);
+  overflow-wrap: anywhere;
+}
+
+table {
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+:is(th, td) {
+  padding: 8px 28px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+:is(th, td):last-child {
+  padding-right: 0;
+}
+
+th {
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+td:first-child {
+  font-weight: 600;
+}
+
+td:nth-child(2) {
+  color: var(--dim);
+}
+
+body:not(.narrow) td:not(:last-child) {
+  white-space: nowrap;
+}
+
+.narrow :is(th, td) {
+  padding-right: 14px;
+}
+
+/* ---- the last list and the last line --------------------------------------- */
+
+ul {
+  max-width: 820px;
+  margin: 16px 0 0;
+  padding-left: 22px;
+}
+
+li {
+  margin: 8px 0;
+}
+
+footer {
+  width: min(100% - 2 * var(--side), var(--column));
+  margin: 0 auto;
+  padding: 32px 0 48px;
+  color: var(--dim);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

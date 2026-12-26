@@ -1,0 +1,136 @@
+/* What the page adds round the app's own: the terminal font as a file, since a
+   visitor does not have it installed, and a drawn title bar, which in the app
+   is Windows' own. */
+
+@font-face {
+  font-family: "CaskaydiaMono Nerd Font";
+  src: url("fonts/CaskaydiaMonoNerdFont-Light.ttf");
+  font-weight: 300;
+}
+
+@font-face {
+  font-family: "CaskaydiaMono Nerd Font";
+  src: url("fonts/CaskaydiaMonoNerdFont-Bold.ttf");
+  font-weight: 700;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#app {
+  flex: 1;
+  min-height: 0;
+}
+
+#titlebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* Over the app's covers, which leave Windows' own bar in view too. */
+  position: relative;
+  z-index: 11;
+  height: 32px;
+  padding-left: 12px;
+  background: var(--bg);
+  font-size: 12px;
+  user-select: none;
+}
+
+#titlebar .buttons {
+  display: flex;
+  margin-left: auto;
+}
+
+/* ---- the bubble (bubble.js), in the page's link colour, not the app's ------ */
+
+.bubble {
+  position: fixed;
+  z-index: 12;
+  width: 340px;
+  padding: 14px 16px;
+  border: 1px solid #86b4f5;
+  border-radius: 10px;
+  background: #2d3038;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.6);
+  color: #e6e6e8;
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+.bubble[hidden] {
+  display: none;
+}
+
+/* Its arrow: a square's corner, --arrow along the side it points from. */
+.bubble::before {
+  position: absolute;
+  top: -7px;
+  left: calc(var(--arrow) - 7px);
+  width: 12px;
+  height: 12px;
+  border: solid #86b4f5;
+  border-width: 1px 0 0 1px;
+  background: inherit;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.bubble[data-side="right"]::before {
+  top: calc(var(--arrow) - 7px);
+  left: -7px;
+  transform: rotate(-45deg);
+}
+
+.bubble[data-side="over"]::before {
+  top: auto;
+  bottom: -7px;
+  transform: rotate(225deg);
+}
+
+.bubble p {
+  margin: 0 22px 8px 0;
+}
+
+.bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.bubble-note {
+  color: #a2a4ab;
+}
+
+.bubble a {
+  color: #86b4f5;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bubble a:hover {
+  text-decoration: underline;
+}
+
+.bubble-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #a2a4ab;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bubble-close:hover {
+  background: #3a3c42;
+  color: #e6e6e8;
+}
+
+.bubble :focus-visible {
+  outline: 2px solid #86b4f5;
+  outline-offset: 2px;
+}
