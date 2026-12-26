@@ -134,6 +134,12 @@ header > :is(.top, p) {
   transform-origin: 0 0;
 }
 
+/* With room beside it, the corners Windows 11 gives a window that isn't
+   maximised. */
+.floating iframe {
+  border-radius: 8px;
+}
+
 .still img {
   display: block;
   width: 100%;

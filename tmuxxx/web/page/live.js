@@ -43,6 +43,7 @@ export class LiveApp {
     if (!WIDE.matches) return;
     const room = document.documentElement.clientWidth;
     const width = Math.min(WIDTH[1], Math.max(WIDTH[0], room));
+    this.el.classList.toggle('floating', room > width);
     const scale = Math.min(1, room / width);
     Object.assign(this.frame.style, { width: `${width}px`, height: `${HEIGHT}px`, transform: `scale(${scale})` });
     Object.assign(this.el.style, { width: `${width * scale}px`, height: `${HEIGHT * scale}px` });

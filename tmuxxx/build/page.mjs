@@ -227,6 +227,13 @@ async function menu({ open, ok }, width) {
   ok(`${width}: the menu follows`, !missed.length, missed.join(' '));
 }
 
+// Rounded as a window with room beside it, square as a maximised one.
+async function corners({ open, ok }, width, radius) {
+  const page = await open('/', { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+  const drawn = await page.locator('.live iframe').evaluate((f) => getComputedStyle(f).borderRadius);
+  ok(`${width}: the window's corners`, drawn === radius, drawn);
+}
+
 async function narrow({ open, shot, ok, sleep }, width, canPlay) {
   const page = await open('/', { viewport: { width, height: 844 } });
   await sleep(SETTLE_MS);
@@ -252,6 +259,8 @@ export default async (tools) => {
   // One at a time: a page that opens takes the keyboard from the others in Firefox.
   await wide(tools);
   await laptop(tools);
+  await corners(tools, 1720, '0px');
+  await corners(tools, 2200, '8px');
   if (canPlay) await clips(tools);
   for (const width of [1099, 390]) await narrow(tools, width, canPlay);
   for (const width of [1720, 390]) await menu(tools, width);
