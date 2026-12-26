@@ -26,11 +26,13 @@
 // { clickTab(id), sidebarClick(action), dragDivider(windowId, divider, delta, done),
 //   rightClick({ pane, tab, cell, at, link }), reconnect(), resized(), history(back),
 //   openLink(url), clickPane(id), newShell(id), startHub(id), floatShell(),
-//   moveFloat(id, box), minWidth(extra), closePanel(), togglePanel(),
+//   moveFloat(id, box), openShell(id), closeShell(id), minWidth(extra), closePanel(), togglePanel(),
 //   resizePanel(seq, share), openViewer(paneId, viewer), runJob(job),
 //   pressLink(pane, url, button), externalLink(url), linkInfo(url), paneFolder(pane), toggleVoice() },
 // where minWidth gets the widest tab's overhead in CSS pixels whenever it
-// changes, for the window's minimum width; openViewer opens a viewer beside
+// changes, for the window's minimum width; openShell opens a session's own
+// shell, or goes to it, and closeShell closes the shell with this id
+// (session-shell.js); openViewer opens a viewer beside
 // a pane as `tmuxxx view` would (a header item's click), runJob is the
 // panel's WSL job runner (wsl-jobs.js), the next four serve a viewer's
 // links and pane folder (the link router, link-route.js, and the session),
@@ -130,6 +132,8 @@ export class View {
       onSelect: (id) => this.handlers.clickPane(id),
       onView: (paneId, viewer) => this.handlers.openViewer(paneId, viewer),
       onFloatPress: (id, edges, e) => this._startFloatDrag(id, edges, e),
+      onShell: (id) => this.handlers.openShell(id),
+      onShellClose: (id) => this.handlers.closeShell(id),
     });
     this.sidebar = new SidebarView(doc, this.area, doc.getElementById('sidebar-template'), strings, this.lifecycle);
     this.sidebar.onAction = (action) => this.handlers.sidebarClick(action);
@@ -157,7 +161,7 @@ export class View {
     this.minExtra = null;
     this.handlers = {
       clickTab() {}, sidebarClick() {}, dragDivider() {}, rightClick() {}, reconnect() {}, resized() {}, history() {}, openLink() {}, clickPane() {},
-      newShell() {}, startHub() {}, floatShell() {}, moveFloat() {}, minWidth() {}, dropFiles() {}, closePanel() {}, togglePanel() {}, resizePanel() {},
+      newShell() {}, startHub() {}, floatShell() {}, moveFloat() {}, openShell() {}, closeShell() {}, minWidth() {}, dropFiles() {}, closePanel() {}, togglePanel() {}, resizePanel() {},
       openViewer() {}, runJob: () => Promise.reject(new Error('no session')),
       pressLink() {}, externalLink() {}, linkInfo: () => new Promise(() => {}), paneFolder: () => Promise.resolve(null),
       toggleVoice() {},
@@ -432,9 +436,9 @@ export class View {
       this.area.style.setProperty('--pane-pad', `${g.pad}px`);
       this.area.style.setProperty('--pane-header', `${g.header}px`);
     }
-    this.frames.update(state.panes, g.panes, this.palette, g.pad || 0);
+    this.frames.update(state.panes, g.panes, this.palette, g.pad || 0, g.joined);
     this._placeSidebar(state, g);
-    const z = stacking(state.panes);
+    const z = stacking(state.panes, g.joined);
     for (const p of state.panes) {
       const el = p.term.element;
       if (el.parentNode !== this.area) this.area.append(el);
@@ -445,8 +449,9 @@ export class View {
       el.style.top = `${box ? box.text.top : p.top * ch}px`;
       // Cut at its island while a narrower size is on its way from tmux, and
       // while the window is dragged at its bottom too.
-      const room = box ? box.left + box.width - g.pad - box.text.left : Infinity;
-      const tall = box && live ? box.top + box.height - g.pad - box.text.top : Infinity;
+      const pads = box && (box.pads || { right: g.pad, bottom: g.pad });
+      const room = box ? box.left + box.width - pads.right - box.text.left : Infinity;
+      const tall = box && live ? box.top + box.height - pads.bottom - box.text.top : Infinity;
       el.style.width = `${Math.max(0, Math.min(p.term.cols * cw, room))}px`;
       el.style.height = `${Math.max(0, Math.min(p.term.rows * ch, tall))}px`;
       // The strip its clip lets show on its right (app.css) would lie past an
@@ -457,7 +462,11 @@ export class View {
       el.classList.toggle('floating', p.floating);
       el.classList.toggle('active', p.active);
       el.classList.toggle('placeholder', !!p.placeholder);
-      p.term.setActive(p.active);
+      // The background of the island, which a session and its shell share.
+      p.term.setActive(z.get(p.id).active);
+      // The scrollbar's room, less beside the line between those two.
+      if (box && box.pads) el.style.setProperty('--pane-pad', `${pads.right}px`);
+      else el.style.removeProperty('--pane-pad');
       el.style.zIndex = String(z.get(p.id).term);
       p.term.shown(p.visible);
       if (p.visible) p.term.open();

@@ -92,6 +92,8 @@ Object.assign(view.handlers, {
   resizePanel: (seq, share) => session.resizePanel(seq, share),
   copyText: (text) => session.copy(text),
   newShell: (id) => session.newShell(id),
+  openShell: (id) => session.openShell(id),
+  closeShell: (id) => session.closeShell(id),
   reconnect: () => session.reconnect(),
   dropFiles: (id, files) => session.dropFiles(id, files),
   resized: () => session.render(),

@@ -42,14 +42,19 @@
   </template>
   <!-- A pane's island and header (frames.js, header.js): the border label,
        the status line's items, "⋯" for the ones that do not fit, and the
-       slot of a ticket's lifecycle chip (lifecycle.js). -->
+       slot of a ticket's lifecycle chip (lifecycle.js), and the ✕ of a
+       session's own shell. -->
   <template id="frame-template">
     <div class="frame">
       <div class="header">
-        <span class="label"></span>
+        <span class="title">
+          <span class="label"></span>
+          <button type="button" class="hshell" tabindex="-1" hidden>&gt;_</button>
+        </span>
         <span class="items" hidden></span>
         <button type="button" class="more" tabindex="-1" hidden>⋯</button>
         <span class="lslot" hidden></span>
+        <button type="button" class="hclose" tabindex="-1" hidden>&#xF00D;</button>
       </div>
     </div>
   </template>

@@ -538,8 +538,8 @@ html, body {
 }
 
 /* A pane's island, behind its terminal (frames.js sets the z-indexes): tiled
-   0, the active tiled one 1, terminals 2, divider handles 3, floating panes
-   from 10. */
+   0, the active tiled one 1, a shell's in its session's island 2, terminals 3,
+   divider handles 4, floating panes from 10. */
 .frame {
   /* The header glow's strength (.header::before). */
   --glow: 12%;
@@ -575,6 +575,25 @@ html, body {
 
 .frame.floating.active {
   box-shadow: inset 0 0 0 1px var(--ring-active), 0 16px 40px var(--shadow);
+}
+
+/* A shell in its session's island (frames.js), beside it or under it: only the
+   line between them and its header, over the session's frame. .shell is there
+   to outweigh a floating frame's ring. */
+.frame.shell.beside,
+.frame.shell.under {
+  background: none;
+  border-radius: 0;
+  box-shadow: inset 1px 0 0 var(--line);
+}
+
+.frame.shell.under {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.frame.beside .header::before,
+.frame.under .header::before {
+  content: none;
 }
 
 /* One text row: the border label, then a Claude pane's status line items and
@@ -650,14 +669,22 @@ html, body {
   order: 1;
 }
 
-/* The label takes the first row's room, so the chip never wraps off it and
-   the title is cut only when its own row is too narrow. The min-height keeps
-   the row when the label is empty and no chip shows; without it the second
-   row would move to the top. */
-.header.two-row .label {
+/* The label with the shell's button after it (.title, which lays out nothing
+   itself in one row) takes the first row's room, so the chip never wraps off
+   it and the title is cut only when its own row is too narrow. The min-height
+   keeps the row when the label is empty and no chip shows; without it the
+   second row would move to the top. */
+.header.two-row .title {
+  display: flex;
   flex: 1 1 0;
-  line-height: var(--pane-header);
+  align-items: center;
+  column-gap: inherit;
+  min-width: 0;
   min-height: var(--pane-header);
+}
+
+.header.two-row .label {
+  line-height: var(--pane-header);
 }
 
 /* The second row's height goes on boxes that paint nothing, so the branch
@@ -677,11 +704,20 @@ html, body {
   height: var(--ch);
 }
 
+.header .title {
+  display: contents;
+}
+
 .header .label {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A session's own shell: its title is the app's, not tmux's coloured label. */
+.frame.shell .label {
+  color: var(--text);
 }
 
 /* Nerd Font icons exist only in the terminal font. */
@@ -738,6 +774,8 @@ html, body {
 .header .items[hidden],
 .header .hitem[hidden],
 .header .more[hidden],
+.header .hshell[hidden],
+.header .hclose[hidden],
 .header .lslot[hidden] {
   display: none;
 }
@@ -823,6 +861,34 @@ html, body {
   font-weight: 400;
   line-height: inherit;
   cursor: pointer;
+}
+
+/* The button for a session's own shell, a pill; lit while the shell is open. */
+.header .hshell {
+  flex: none;
+  height: 16px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text);
+  font: 700 10px/16px var(--font-term);
+  cursor: pointer;
+}
+
+.header .hshell:hover {
+  background: var(--tab-active);
+  color: var(--tab-active-text);
+}
+
+.header .hshell.on {
+  box-shadow: inset 0 0 0 1px var(--info);
+  color: var(--info);
+}
+
+/* The ✕ of a session's own shell, near its island's edge as the chip is. */
+.header .hclose {
+  margin: 0 -8px 0 auto;
 }
 
 /* ---- tones ------------------------------------------------------------------
@@ -1710,7 +1776,8 @@ html, body {
 
 .panel-refresh,
 .panel-toggle,
-.panel-close {
+.panel-close,
+.header .hclose {
   flex: none;
   width: 24px;
   height: calc(var(--pane-header) - 2px);
@@ -1727,7 +1794,8 @@ html, body {
 
 .panel-refresh:hover,
 .panel-toggle:hover,
-.panel-close:hover {
+.panel-close:hover,
+.header .hclose:hover {
   background: var(--chip);
   color: var(--text);
 }
@@ -1896,7 +1964,7 @@ html, body {
 
 .divider {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   background: transparent;
   touch-action: none;
 }
@@ -2502,6 +2570,16 @@ html, body {
 .header.two-row .lslot {
   max-width: 100%;
   margin-right: -8px;
+}
+
+/* The same with the shell's button on that row, which keeps its room (its
+   width, about 26px, and the gap) however narrow the pane. */
+.header.two-row .title:has(> .hshell:not([hidden])) {
+  min-width: 28px;
+}
+
+.header.two-row:has(.hshell:not([hidden])) .lslot {
+  max-width: calc(100% - 32px);
 }
 
 .lchip {

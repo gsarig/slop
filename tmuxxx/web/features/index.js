@@ -24,6 +24,7 @@ import diffs from './diffs.js';
 import merges from './merges.js';
 import files from './files.js';
 import voice from './voice.js';
+import shell from './shell.js';
 import floating from './floating.js';
 import drop from './drop.js';
 import history from './history.js';
@@ -40,6 +41,6 @@ import textSize from './text-size.js';
 import restore from './restore.js';
 
 export const FEATURES = [
-  sidebar, orchestrators, panes, headers, stages, menus, questions, diffs, merges, files, voice, floating, drop, history, links, projects, running, tips, load, empty,
+  sidebar, orchestrators, panes, headers, stages, menus, questions, diffs, merges, files, voice, shell, floating, drop, history, links, projects, running, tips, load, empty,
   reconnect, tabRow, phone, textSize, restore,
 ];

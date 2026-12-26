@@ -17,7 +17,14 @@
 // is at the size the app last sent it ({ x, y }) and the tab's size in cells.
 // It may also carry `fill`, whether its right edge is always the area's (side
 // view, beside the panel), and `claude`, the ids of its Claude panes (any of its panes,
-// floats included); without it every header is one row.
+// floats included); without it every header is one row; `pairs`, the sessions
+// with a shell of their own in the tab, { session, shell } by pane id; and
+// `zoomedPair`, the one that the sidebar's zoom shows together, or null.
+//
+// A session and its shell that lie side by side or one above the other
+// (pairs.js joinedPairs) are one cell to every sum here, and share that cell's
+// island (splitPair). So a shell adds no gap and no header, and never changes
+// the tab's size or another pane's place. Pairs apart are ordinary panes.
 //
 // Header rows: a Claude pane's header has a second row, one cell tall, in a
 // tab whose tiled panes are not stacked (tallTab), and while it is zoomed
@@ -42,6 +49,7 @@
 // by the app, so its column gives up the gap and adds nothing to the tab.
 
 import { layoutPanes } from './layout.js';
+import { joinedPairs, mergePairs } from './pairs.js';
 
 // Rounds float noise off a product (7.2 * 1.25 is 9.000000000000002).
 const q = (v) => Math.round(v * 1e6) / 1e6;
@@ -78,6 +86,9 @@ function sidebarLeaf(tree, sidebars, leaves) {
   return leaves.find((l) => ids.has(l.id) && l.x === 0 && l.y === 0 && l.h === tree.h && l.w < tree.w) || null;
 }
 
+// The tab with its joined pairs as one cell each, which the sums work on.
+const merged = (tab) => (tab.pairs && tab.tree ? { ...tab, tree: mergePairs(tab.tree, joinedPairs(tab.tree, tab.pairs)) } : tab);
+
 // Whether the tiled tree has panes one above another anywhere: a `v`
 // container at any depth. The sidebar is a full-height column and floating
 // panes are not in the tree, so neither counts.
@@ -90,6 +101,7 @@ export function isStacked(tree) {
 // panes have their label row, it is not stacked, and one of its tiled panes
 // other than the drawn sidebar is a Claude pane.
 export function tallTab(tab) {
+  tab = merged(tab);
   if (tab.labels === false || !tab.tree || isStacked(tab.tree) || !(tab.claude || []).length) return false;
   const claude = new Set(tab.claude);
   const leaves = layoutPanes(tab.tree);
@@ -166,6 +178,7 @@ const onePane = (id, w, h) => ({ kind: 'pane', id, x: 0, y: 0, w, h });
 // tree, so the size of a zoomed tab is that of its tiled shape. A tall tab
 // (tallTab) costs exactly one text row: its overhead grows by one cell.
 export function fit(tab, m) {
+  tab = merged(tab);
   const u = units(m);
   const tree = tab.tree || onePane('%0', 2, 2);
   const { x, y } = solveTree(tree, tab, u, tallTab(tab));
@@ -184,6 +197,11 @@ export function fit(tab, m) {
 //   sidebar  { id, left, top, width, height } or null
 //   handle   (divider) -> { left, top, width, height }, a divider's drag
 //            handle (layout.js listDividers' divider)
+//            A joined session and shell share one island: each has its part
+//            of it, with `pads`, { right, bottom }, the room its part keeps
+//            past its text there
+//   joined   the pairs that share one, { session, shell, way }, way 'h' side
+//            by side and 'v' stacked
 //   pad, header  the padding and one-row header the boxes use, the theme's
 //            rounded down to whole device pixels, for CSS that lines up
 //            with them (the panel's header is one row too)
@@ -202,7 +220,10 @@ export function placeTab(tab, m) {
   const panes = new Map();
   let sidebar = null;
   const atSent = tab.atSent || {};
-  const tree = tab.tree && tab.zoomed ? onePane(tab.zoomed, tab.tree.w, tab.tree.h) : tab.tree;
+  const cells = new Map(tab.tree ? layoutPanes(tab.tree).map((l) => [l.id, l]) : []);
+  // The pairs drawn in one island, the tiled ones here and a zoomed one below.
+  const joined = tab.tree && !tab.zoomed ? joinedPairs(tab.tree, tab.pairs || []) : [];
+  const tree = tab.tree && tab.zoomed ? onePane(tab.zoomed, tab.tree.w, tab.tree.h) : mergePairs(tab.tree, joined);
   let solved = null;
   // A tab at the size the app sent it stretches its outer edges to the
   // area's, so the window's edge keeps its gap; any other size stays at its
@@ -214,12 +235,22 @@ export function placeTab(tab, m) {
   const edgeY = (b) => (b === tree.h && atSent.y && u.HH >= solved.bottom ? u.HH : solved.rows.end.get(b));
   if (tree) {
     const tall = tab.zoomed
-      ? (tab.claude || []).includes(tab.zoomed) && layoutPanes(tab.tree).some((l) => l.id === tab.zoomed)
+      ? (tab.claude || []).includes(tab.zoomed) && cells.has(tab.zoomed)
       : tallTab(tab);
     solved = solveTree(tree, tab.zoomed ? { ...tab, sidebars: [] } : tab, u, tall);
     for (const l of solved.leaves) {
-      const { head, header } = solved.info.get(l.id);
-      const b = box(solved.cols.startOf(l.x), solved.rows.startOf(l.y), edgeX(l.x + l.w), edgeY(l.y + l.h), head, header);
+      const { head, header, lines } = solved.info.get(l.id);
+      const [left, top, right, bottom] = [solved.cols.startOf(l.x), solved.rows.startOf(l.y), edgeX(l.x + l.w), edgeY(l.y + l.h)];
+      const pair = joined.find((p) => p.session === l.id);
+      if (pair) {
+        const shell = cells.get(pair.shell);
+        const session = { width: cells.get(l.id).w, height: lines - 1 - shell.h };
+        const parts = splitPair({ l: left, t: top, r: right, b: bottom, head, header }, session, pair.way, u, box);
+        panes.set(pair.session, parts.session);
+        panes.set(pair.shell, parts.shell);
+        continue;
+      }
+      const b = box(left, top, right, bottom, head, header);
       if (tab.zoomed && (tab.sidebars || []).includes(l.id)) sidebar = { id: l.id, left: b.left, top: b.top, width: b.width, height: b.height };
       else panes.set(l.id, b);
     }
@@ -236,11 +267,20 @@ export function placeTab(tab, m) {
       }
     }
   }
-  placeFloats(tab, u, solved, box, panes);
+  joined.push(...placeFloats(tab, u, solved, box, panes));
   const handle = (d) => {
     if (!solved || tab.zoomed) return null;
-    let c = tree;
+    let c = tab.tree;
     for (const i of d.path) c = c.children[i];
+    // The line inside a pair: the one cell between the two texts, across the
+    // pair's own island.
+    const pair = joined.find((p) => p.session === c.children[d.index].id);
+    if (pair) {
+      const s = panes.get(pair.session);
+      return pair.way === 'h'
+        ? { left: s.left + s.width - s.pads.right, top: s.top, width: u.cw / u.dpr, height: s.height }
+        : { left: s.left, top: s.top + s.height, width: s.width, height: u.ch / u.dpr };
+    }
     const left = solved.cols.startOf(c.x);
     const top = solved.rows.startOf(c.y);
     const right = edgeX(c.x + c.w);
@@ -253,7 +293,7 @@ export function placeTab(tab, m) {
     const at = solved.rows.end.get(a.y + a.h);
     return { left: css(left, u.sx), top: css(at, u.sy), width: (right - left) / u.dpr, height: (u.G + u.H) / u.dpr };
   };
-  return { panes, sidebar, handle, pad: u.P / u.dpr, header: u.H / u.dpr };
+  return { panes, sidebar, handle, joined, pad: u.P / u.dpr, header: u.H / u.dpr };
 }
 
 // placeTab's result moved down by dy CSS pixels: each pane's box and text
@@ -297,6 +337,46 @@ export function stretchPlacement(g, held, live, stay) {
   return { ...g, panes, sidebar: g.sidebar && follow(g.sidebar), panelBox: g.panelBox && follow(g.panelBox) };
 }
 
+// The box a session and its shell share, divided at the one cell between them:
+// beside each other in its middle, which leaves half a cell on each side of the
+// line; stacked at the top of it, since that row is the shell's header. So
+// the two take exactly the room of one pane as large as both, and neither
+// loses a cell. whole: { l, t, r, b, head, header } in device pixels, as
+// `box` takes them; session: its cells of text, { width, height }; way: 'h'
+// or 'v', how they lie. Returns the two parts.
+function splitPair(whole, session, way, u, box) {
+  const { l, t, r, b, head, header } = whole;
+  const part = (made, text, pads) => ({
+    ...made,
+    rows: Math.min(made.rows, text.rows),
+    text: { left: (text.l + u.sx) / u.dpr, top: (text.t + u.sy) / u.dpr },
+    pads: { right: pads.right / u.dpr, bottom: pads.bottom / u.dpr },
+  });
+  const text = { l: l + u.P, t: t + head + u.P, rows: 2 };
+  if (way === 'h') {
+    const end = text.l + session.width * u.cw;
+    const half = Math.floor(u.cw / 2);
+    return {
+      session: part(box(l, t, end + half, b, head, header), text, { right: half, bottom: u.P }),
+      shell: part(box(end + half, t, r, b, head, Math.min(header, u.H)), { l: end + u.cw, t: text.t, rows: 1 }, { right: u.P, bottom: u.P }),
+    };
+  }
+  const end = text.t + session.height * u.ch;
+  return {
+    session: part(box(l, t, r, end, head, header), text, { right: u.P, bottom: 0 }),
+    shell: part(box(l, end, r, b, u.ch), { l: text.l, t: end + u.ch, rows: 1 }, { right: u.P, bottom: u.P }),
+  };
+}
+
+// How two floats lie with exactly one cell between them, b right of or under
+// a: 'h', 'v', or null when they do not (tmux moved one while the tab changed
+// size, and the sidebar program has not put it back yet).
+function adjoin(a, b) {
+  if (b.top === a.top && b.height === a.height && b.left === a.left + a.width + 1) return 'h';
+  if (b.left === a.left && b.width === a.width && b.top === a.top + a.height + 1) return 'v';
+  return null;
+}
+
 // A floating pane's island: its cells, padding and header. Its ring's top
 // left cell is scaled from the tab's cells onto the area, as tiles shift by
 // the gaps, and the island kept inside the area; a ring on the tab's last
@@ -305,22 +385,41 @@ export function stretchPlacement(g, held, live, stay) {
 // right of the sidebar's box and fills the area right and down; it has two
 // header rows when it is a Claude pane, as it would tiled. Every other float
 // has one row. The zoomed float is two rows shorter than its tab, which
-// leaves room for the second row in any tab.
+// leaves room for the second row in any tab. A session and its shell zoomed
+// together divide the box one zoomed pane would get. Returns the joined pairs.
 function placeFloats(tab, u, solved, box, panes) {
   const cols = tab.cols || (tab.tree ? tab.tree.w : 0);
   const rows = tab.rows || (tab.tree ? tab.tree.h : 0);
   const claude = new Set(tab.claude || []);
-  for (const f of tab.floats || []) {
-    const side = solved && solved.side;
-    const zoom = !!side && f.left - 1 === side.w && !tab.zoomed;
+  const floats = tab.floats || [];
+  const joined = [];
+  const side = solved && solved.side;
+  const { session, shell } = tab.zoomedPair || {};
+  const [first, second] = [session, shell].map((id) => floats.find((f) => f.id === id));
+  // Whether a float is the sidebar's zoom.
+  const zooms = (f) => !!side && f.left - 1 === side.w && !tab.zoomed;
+  const way = first && second && zooms(first) ? adjoin(first, second) : null;
+  for (const f of floats) {
+    if (way && f === second) continue;
+    const zoom = zooms(f);
+    const cells = way && f === first ? { width: second.left + second.width - f.left, height: second.top + second.height - f.top } : f;
     const head = zoom && claude.has(f.id) ? u.H + u.ch : u.H;
-    const w = 2 * u.P + f.width * u.cw;
-    const h = head + 2 * u.P + f.height * u.ch;
+    const w = 2 * u.P + cells.width * u.cw;
+    const h = head + 2 * u.P + cells.height * u.ch;
     let x = Math.round(cols > 0 ? ((f.left - 1) * u.W) / cols : (f.left - 1) * u.cw);
     let y = Math.round(rows > 0 ? ((f.top - 1) * u.HH) / rows : (f.top - 1) * u.ch);
     if (zoom) {
       x = (side.w + 1) * u.cw;
-      panes.set(f.id, box(x, y, tab.fill ? u.W : Math.max(x + w, u.W), Math.max(y + h, u.HH), head));
+      const r = tab.fill ? u.W : Math.max(x + w, u.W);
+      const b = Math.max(y + h, u.HH);
+      if (cells === f) {
+        panes.set(f.id, box(x, y, r, b, head));
+      } else {
+        const parts = splitPair({ l: x, t: y, r, b, head, header: head }, first, way, u, box);
+        joined.push({ session, shell, way });
+        panes.set(f.id, parts.session);
+        panes.set(second.id, parts.shell);
+      }
       continue;
     }
     if (cols > 0 && f.left + f.width >= cols - 1) x = u.W - w;
@@ -329,6 +428,7 @@ function placeFloats(tab, u, solved, box, panes) {
     y = Math.max(0, Math.min(y, u.HH - h));
     panes.set(f.id, box(x, y, x + w, y + h, u.H));
   }
+  return joined;
 }
 
 // A floating pane dragged in the app, in tmux's numbers: the border's top

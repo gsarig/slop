@@ -281,6 +281,7 @@ Turn each gesture into the mouse events that the pane already handles: a tap int
 | [Files](web/features/files.js) | Reading files safely | [`panel.js`](web/src/panel.js), [`viewers/file`](web/viewers/file) |
 | [Orchestrators](web/features/orchestrators.js) | Running scripts, reading files safely, the reports | [`viewers/page`](web/viewers/page) |
 | [Voice commands](web/features/voice.js) | Voice, the sidebar's data | [`numbers.js`](web/src/numbers.js) |
+| [A shell for each session](web/features/shell.js) | Session, and a script that opens the shell, moves it along with its session and closes it when the session ends | [`pairs.js`](web/src/pairs.js), [`geometry.js`](web/src/geometry.js) |
 | [A floating shell](web/features/floating.js) | First version | [`frames.js`](web/src/frames.js) |
 | [Drop files](web/features/drop.js) | First version. The page can't see a dropped file's path, so the window program passes it on | [`view.js`](web/src/view.js) |
 | [Back and forward](web/features/history.js) | First version, and a script that tmux runs when the active pane changes, to remember the panes | [`bar.js`](web/src/bar.js) |

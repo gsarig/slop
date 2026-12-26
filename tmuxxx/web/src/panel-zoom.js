@@ -17,15 +17,22 @@
 //   (any) + previous: zoomed on another pane Q: z on Q, wait for no zoom, then
 //             as above
 //
+// The sidebar's zoom shows a session together with its own shell
+// (@sidebar_zoomed_shell). A panel stands beside one pane, so for either of
+// the two that zoom is one on another pane, Q the session: undone first, and
+// back on close.
+//
 // "Real tiled panes" are the tab's panes that are neither the sidebar nor
-// Main's placeholder and do not float, the sidebar's zoomed float counted as
+// Main's placeholder and do not float, the sidebar's zoomed floats counted as
 // tiled. Both bindings toggle, and the sidebar's runs as a background job, so
 // the keeper reads the tab before each press and waits for the refresh that
-// shows the zoom, WAIT_MS at most. On the refresh that first shows it in
-// place, it keeps the tab's full-width layout (the sidebar's record for its
-// zoom, the tab's own layout for tmux's, which tmux reports un-zoomed while
-// zoomed), marks the tab with @tmuxxx_panel_zoom (unless the zoom was kept or
-// there is none), and the docked position may begin: Session then sizes the
+// shows the zoom, WAIT_MS at most. Before it presses z for the panel's own
+// zoom it marks the tab with @tmuxxx_panel_zoom, the pane's id: the sidebar
+// program then zooms that pane alone, without its session or shell. On the
+// refresh that first shows the zoom in place, it keeps the tab's full-width
+// layout (the sidebar's record for its zoom, the tab's own layout for tmux's,
+// which tmux reports un-zoomed while zoomed) and the ids of the sessions'
+// shells in it, and the docked position may begin: Session then sizes the
 // tab for it (side view narrows it and sets @tmuxxx_side_panel on it; below
 // shortens it and sets nothing).
 //
@@ -51,15 +58,22 @@
 // unset, in one line (the host's widen); (2) z on the pane when the keeper's
 // own zoom is still in place, and @tmuxxx_panel_zoom unset after it, or on
 // the first line when there is no zoom to undo; (3) once a refresh shows the
-// tab at that size (WAIT_MS at most, else nothing), the kept layout, but only
-// if it lists exactly the tab's panes: after the zoom is gone, select-layout;
+// tab at that size (WAIT_MS at most, else nothing), the kept layout, without
+// the cells of shells that ended meanwhile (pairs.js foldGone), but only
+// if it lists exactly the tab's panes. The sidebar program puts back a layout
+// of its own on that un-zoom, right only when the tab has its size back by
+// then; this one comes after both, so it decides the sizes. After the zoom is gone, select-layout;
 // under a kept zoom of tmux's own, select-layout and the zoom again, so the
 // next un-zoom shows the full-width splits; under a kept sidebar zoom, or with
 // no zoom, nothing; (4) z on Q again, when a zoom was taken from it and (3)
-// saw no zoom. A request that replaces an open panel waits until (3) is done.
+// saw no zoom. A request that replaces an open panel waits until (3) is done,
+// and takes (4) over when it is for the same tab: the sidebar's zoom of Q runs
+// in the background, so the new panel would find the tab without it and its own
+// z would only undo it.
 // A panel closed while its z press has not shown yet (the sidebar's zoom runs
 // in the background) waits for that zoom, WAIT_MS at most, and presses z once
-// more when it lands, before (3). A narrowed tab whose normal size could not
+// more when it lands, before (3); its mark stays until then, or until the
+// wait is given up, since that z reads it. A narrowed tab whose normal size could not
 // go out (the app in the back) gets no layout until a size for it does.
 //
 //   host   { snapshot() -> { current, windows, panes } (Maps of Session's
@@ -76,8 +90,9 @@
 //   log    (line) -> void
 
 import { quote } from './control.js';
-import { parseAnyLayout, layoutPanes } from './layout.js';
+import { parseAnyLayout, layoutPanes, serializeLayout } from './layout.js';
 import { nextMode, toggleMode } from './panel-layout.js';
+import { foldGone } from './pairs.js';
 
 export const WAIT_MS = 3000;
 // The viewer only Session's pin opens (a tab's @tmuxxx_page): never zoomed,
@@ -101,7 +116,7 @@ export function readPageArgv(text) {
 const panesOf = (snap, windowId) => [...snap.panes.values()].filter((p) => p.windowId === windowId);
 
 // The tab's real tiled panes: not the sidebar, not the placeholder, not
-// floating, except the sidebar's zoomed float. In a hub tab with a marked pane
+// floating, except the sidebar's zoomed floats. In a hub tab with a marked pane
 // (@sidebar_hub) only that one counts: the sidebar program moves any other
 // out, so one passing through must not close the pinned panel.
 export function realTiled(snap, windowId) {
@@ -109,10 +124,11 @@ export function realTiled(snap, windowId) {
   const own = panesOf(snap, windowId).filter((p) => !p.sidebar);
   const hubOnly = !!(w && w.hub) && own.some((p) => p.hub);
   return own.filter((p) => !p.placeholder && (!hubOnly || p.hub)
-    && (!p.floating || (w && w.sidebarZoomed === p.id)));
+    && (!p.floating || (w && [w.sidebarZoomed, w.zoomedShell].includes(p.id))));
 }
 
-// The pane the tab shows zoomed, and by whose zoom: { pane, zoom } or null.
+// The pane the tab shows zoomed, and by whose zoom: { pane, zoom } or null; of
+// a session zoomed with its shell, the session.
 export function zoomedPane(snap, windowId) {
   const w = snap.windows.get(windowId);
   if (!w) return null;
@@ -130,13 +146,13 @@ export function zoomedPane(snap, windowId) {
 // 'tmux' or 'none') and previous the pane another zoom was taken from.
 export function predictKind(snap, windowId, paneId) {
   const current = zoomedPane(snap, windowId);
-  if (current && current.pane === paneId) return { kind: 'kept', zoom: current.zoom, previous: null };
+  if (current && inPlace(snap, windowId, paneId, current.zoom)) return { kind: 'kept', zoom: current.zoom, previous: null };
   const hasSidebar = panesOf(snap, windowId).some((p) => p.sidebar);
   const kind = realTiled(snap, windowId).length <= 1 ? 'none' : (hasSidebar ? 'sidebar' : 'tmux');
   return { kind, zoom: kind, previous: current ? current.pane : null };
 }
 
-// Whether a zoom of that kind still shows the pane. With no zoom, the pane
+// Whether a zoom of that kind still shows the pane, alone. With no zoom, the pane
 // is the tab's only real tiled pane, or the tab's placeholder while the tab
 // has none (the pin's anchor on an emptied hub tab; once Start hub
 // un-marks it the same pane is the one real tiled pane).
@@ -144,29 +160,37 @@ export function inPlace(snap, windowId, paneId, zoom) {
   const w = snap.windows.get(windowId);
   const p = snap.panes.get(paneId);
   if (!w || !p || p.windowId !== windowId) return false;
-  if (zoom === 'sidebar') return w.sidebarZoomed === paneId;
+  if (zoom === 'sidebar') return w.sidebarZoomed === paneId && !w.zoomedShell;
   if (zoom === 'tmux') return !!w.zoomed && p.active;
   const tiled = realTiled(snap, windowId);
   if (tiled.length === 1 && tiled[0].id === paneId) return true;
   return tiled.length === 0 && !!p.placeholder;
 }
 
+// The command that takes the panel's mark off a tab.
+const unmark = (windowId) => `set -wqu -t ${quote(windowId)} @tmuxxx_panel_zoom`;
+
 const anyZoom = (w) => !!(w && (w.zoomed || w.sidebarZoomed));
 
-// Whether a layout lists exactly the tab's panes, floating ones included:
-// select-layout matches its cells to panes by index, so after a split or an
-// exit it would put panes in the wrong cells.
-export function layoutFits(layout, snap, windowId) {
-  if (!layout) return false;
+// The kept layout as it can be put back, or null: without the cells of the
+// sessions' shells (`shells`, ids) that ended, it must list exactly the tab's
+// panes, floating ones included, since select-layout matches its cells to
+// panes by index, so after a split or another pane's exit it would put panes
+// in the wrong cells. A layout with cells taken out is in the classic format,
+// which tmux applies leaving floating panes as they are.
+export function putBackLayout(layout, shells, snap, windowId) {
+  if (!layout) return null;
   let parsed;
   try {
     parsed = parseAnyLayout(layout);
   } catch {
-    return false;
+    return null;
   }
-  const ids = [...(parsed.tiled ? layoutPanes(parsed.tiled).map((l) => l.id) : []), ...parsed.floats.map((f) => f.paneId)];
   const own = new Set(panesOf(snap, windowId).map((p) => p.id));
-  return ids.length === own.size && ids.every((id) => own.has(id));
+  const tiled = foldGone(parsed.tiled, own, shells);
+  const ids = [...(tiled ? layoutPanes(tiled).map((l) => l.id) : []), ...parsed.floats.map((f) => f.paneId)];
+  if (ids.length !== own.size || !ids.every((id) => own.has(id))) return null;
+  return tiled === parsed.tiled ? layout : serializeLayout(tiled);
 }
 
 export class PanelKeeper {
@@ -179,6 +203,7 @@ export class PanelKeeper {
     this.panel = null;
     this.putback = null;
     this.pending = null;
+    this._idle = [];
   }
 
   // Forget everything, sending nothing: the link reset or the app moved to
@@ -189,6 +214,7 @@ export class PanelKeeper {
     this.panel = null;
     this.putback = null;
     this.pending = null;
+    this._settled();
   }
 
   // ---- what Session asks -------------------------------------------------
@@ -228,6 +254,16 @@ export class PanelKeeper {
   // Whether a panel is opening, open, waiting or being put back.
   busy() {
     return !!(this.panel || this.putback || this.pending);
+  }
+
+  // Resolves once no tab is being put back: at once, or when the last step is
+  // done or given up (WAIT_MS bounds each).
+  whenIdle() {
+    return this.putback ? new Promise((resolve) => this._idle.push(resolve)) : Promise.resolve();
+  }
+
+  _settled() {
+    for (const resolve of this._idle.splice(0)) resolve();
   }
 
   // Whether the only panel is one parked on another tab than windowId, which
@@ -291,7 +327,7 @@ export class PanelKeeper {
     this.pending = null;
     this.panel = {
       ...req, seq: ++this._seq, phase: 'select', ...nextMode({}, req.fits, req.dock),
-      kind: null, zoom: null, previous: null, layout: null, zoomSent: false,
+      kind: null, zoom: null, previous: null, layout: null, shells: [], zoomSent: false,
       share: null, sent: null, sentAfter: 0, seen: false, parked: false, after: this.host.refresh(), timer: null,
     };
     delete this.panel.fits;
@@ -342,6 +378,7 @@ export class PanelKeeper {
         this._wait(p, 'un-zoom');
         return;
       }
+      p.previous = p.owed || null;
       this._zoom(p, snap);
       return;
     }
@@ -385,6 +422,7 @@ export class PanelKeeper {
     p.phase = 'zoom';
     if (p.kind === 'sidebar' || p.kind === 'tmux') {
       p.zoomSent = true;
+      this.host.send(`set -w -t ${quote(p.window)} @tmuxxx_panel_zoom ${quote(p.pane)}`);
       this.host.zoom(p.pane, p.window);
       p.after = this.host.refresh();
       this._wait(p, 'zoom');
@@ -395,17 +433,16 @@ export class PanelKeeper {
     else this.close('outside');
   }
 
-  // The zoom is in place: keep the layout to put back, mark the tab, and
-  // let the docked position begin.
+  // The zoom is in place: keep the layout to put back, and let the docked
+  // position begin.
   _opened(p, snap) {
     if (p.timer) this.timers.clear(p.timer);
     p.timer = null;
     const w = snap.windows.get(p.window);
     if (p.zoom === 'sidebar') p.layout = w.zoomLayout || null;
     else if (p.zoom === 'tmux') p.layout = w.layout || null;
-    if (p.kind === 'sidebar' || p.kind === 'tmux') {
-      this.host.send(`set -w -t ${quote(p.window)} @tmuxxx_panel_zoom ${quote(p.pane)}`);
-    }
+    // The sidebar's own list too: of a zoom kept, a shell may be gone by now.
+    p.shells = [...w.zoomShells, ...panesOf(snap, p.window).filter((x) => x.sessionShell).map((x) => x.id)];
     p.phase = 'open';
     p.sent = this.host.sentSize(p.window);
     p.seen = false;
@@ -468,28 +505,27 @@ export class PanelKeeper {
     this.log(`panel ${p.viewer} on ${p.pane} closed: ${reason}`);
     if (this.host.closed) this.host.closed({ window: p.window, pane: p.pane, viewer: p.viewer }, reason);
     if (p.phase === 'select') {
+      if (p.owed) this._zoomBack(p.owed, p.window);
       this.host.changed();
       this._next();
       return;
     }
     const snap = this.host.snapshot();
-    const t = quote(p.window);
-    const unmark = `set -wqu -t ${t} @tmuxxx_panel_zoom`;
     const own = p.zoomSent && inPlace(snap, p.window, p.pane, p.zoom);
-    const sent = this.host.widen(p.window, own ? [] : [unmark]);
-    if (own) {
-      this.host.zoom(p.pane, p.window);
-      this.host.send(unmark);
-    }
-    // Whether the tab is to end with no zoom from this pane: the keeper
-    // un-zoomed it, or the zoom was already gone.
-    const keptInPlace = p.kind === 'kept' && inPlace(snap, p.window, p.pane, p.zoom);
     // A z press that has not shown yet: its zoom may still land, and is
     // undone when it does.
     const pane = snap.panes.get(p.pane);
     const late = p.phase === 'zoom' && p.zoomSent && !own && !!pane && pane.windowId === p.window;
+    const sent = this.host.widen(p.window, own || late ? [] : [unmark(p.window)]);
+    if (own) {
+      this.host.zoom(p.pane, p.window);
+      this.host.send(unmark(p.window));
+    }
+    // Whether the tab is to end with no zoom from this pane: the keeper
+    // un-zoomed it, or the zoom was already gone.
+    const keptInPlace = p.kind === 'kept' && inPlace(snap, p.window, p.pane, p.zoom);
     const putback = {
-      window: p.window, pane: p.pane, kind: p.kind, zoom: p.zoom, layout: p.layout,
+      window: p.window, pane: p.pane, kind: p.kind, zoom: p.zoom, layout: p.layout, shells: p.shells,
       previous: p.previous, unzoomed: !keptInPlace && p.kind !== 'none', sent, late, timer: null,
       after: this.host.refresh(),
     };
@@ -508,9 +544,34 @@ export class PanelKeeper {
     this.host.changed();
   }
 
+  // For a caller that shows the tab another way next: the tab's panel closed,
+  // the request waiting for the tab dropped, and step 4 left out, of a
+  // put-back already under way too. Returns whether that dropped a zoom;
+  // whenIdle says when the tab is back.
+  clear(windowId, reason) {
+    if (this.pending && this.pending.window === windowId) this.pending = null;
+    let dropped = false;
+    for (const s of [this.panel, this.putback]) {
+      if (!s || s.window !== windowId) continue;
+      dropped = dropped || !!(s.previous || s.owed);
+      s.previous = null;
+      s.owed = null;
+    }
+    if (this.window() === windowId) this.close(reason);
+    return dropped;
+  }
+
+  // Step 4: Q's zoom, now, or handed to the request waiting for the same tab,
+  // whose own z would otherwise undo it.
+  _zoomBack(previous, windowId) {
+    if (this.pending && this.pending.window === windowId) this.pending.owed = previous;
+    else this.host.zoom(previous, windowId);
+  }
+
   _checkPutback(pb, snap) {
     const w = snap.windows.get(pb.window);
     if (!w) {
+      pb.late = false;
       this._putbackDone();
       return;
     }
@@ -520,6 +581,7 @@ export class PanelKeeper {
       if (!inPlace(snap, pb.window, pb.pane, pb.zoom)) return;
       pb.late = false;
       this.host.zoom(pb.pane, pb.window);
+      this.host.send(unmark(pb.window));
       pb.after = this.host.refresh();
       return;
     }
@@ -527,15 +589,16 @@ export class PanelKeeper {
     if (pb.sent === false) return;
     if (pb.sent && (w.width !== pb.sent.cols || w.height !== pb.sent.rows)) return;
     const t = quote(pb.window);
+    const layout = putBackLayout(pb.layout, pb.shells, snap, pb.window);
     if (pb.unzoomed) {
       if (anyZoom(w)) return;
-      if (layoutFits(pb.layout, snap, pb.window)) this.host.send(`select-layout -t ${t} ${quote(pb.layout)}`);
-      if (pb.previous) this.host.zoom(pb.previous, pb.window);
+      if (layout) this.host.send(`select-layout -t ${t} ${quote(layout)}`);
+      if (pb.previous) this._zoomBack(pb.previous, pb.window);
       this._putbackDone();
       return;
     }
-    if (pb.zoom === 'tmux' && inPlace(snap, pb.window, pb.pane, 'tmux') && layoutFits(pb.layout, snap, pb.window)) {
-      this.host.send([`select-layout -t ${t} ${quote(pb.layout)}`, `resize-pane -Z -t ${quote(pb.pane)}`]);
+    if (pb.zoom === 'tmux' && inPlace(snap, pb.window, pb.pane, 'tmux') && layout) {
+      this.host.send([`select-layout -t ${t} ${quote(layout)}`, `resize-pane -Z -t ${quote(pb.pane)}`]);
     }
     this._putbackDone();
   }
@@ -543,7 +606,9 @@ export class PanelKeeper {
   _putbackDone() {
     const pb = this.putback;
     if (pb && pb.timer) this.timers.clear(pb.timer);
+    if (pb && pb.late) this.host.send(unmark(pb.window));
     this.putback = null;
+    this._settled();
     if (this.pending) this._next();
   }
 
@@ -558,8 +623,8 @@ export class PanelKeeper {
     for (const w of snap.windows.values()) {
       if (!w.panelZoom) continue;
       const z = zoomedPane(snap, w.id);
-      if (z && z.pane === w.panelZoom) this.host.zoom(w.panelZoom, w.id);
-      unsets.push(`set -wqu -t ${quote(w.id)} @tmuxxx_panel_zoom`);
+      if (z && inPlace(snap, w.id, w.panelZoom, z.zoom)) this.host.zoom(w.panelZoom, w.id);
+      unsets.push(unmark(w.id));
     }
     if (unsets.length) this.host.send(unsets);
   }

@@ -84,6 +84,31 @@ export default async ({ page, shot, ok, sleep }) => {
   await page.locator('.pane[data-pane="%8"]').click({ button: 'right' }); await page.locator('.menu-item', { hasText: 'Close' }).click(); await sleep(200);
   ok('float closes', !(await f.isVisible()) && await page.locator('.panel').isVisible());
 
+  // A session's own shell: in its frame, never in the sidebar, and back after a
+  // diff took its place.
+  await tab('Memento').click(); await row('countdown').click(); await sleep(200);
+  const own = page.locator('.frame[data-pane="%100"]'); const session = page.locator('.frame[data-pane="%1"]');
+  const alone = await box(session); const shells = await page.locator('.sb-row.shellrow').count();
+  await header('%1').locator('.hshell').click(); await sleep(200); await page.keyboard.type('ls'); await sleep(100); await shot('23-own-shell');
+  const joined = await box(session);
+  ok('a session\'s shell opens in its frame', await own.isVisible() && Math.abs(joined.width - alone.width) < 2 && Math.abs(joined.height - alone.height) < 2, JSON.stringify([alone, joined]));
+  ok('and is no row of the sidebar', await page.locator('.sb-row.shellrow').count() === shells && (await cls(row('countdown'))).includes('current'));
+  const s0 = await box(own);
+  await page.mouse.move(s0.x + 80, s0.y + 3); await page.mouse.down(); await page.mouse.move(s0.x + 80, s0.y - 80, { steps: 6 }); await page.mouse.up(); await sleep(200);
+  const s1 = await box(own); ok('the line between them drags', s1.height > s0.height + 40, JSON.stringify([s0, s1]));
+  await page.locator('.pane[data-pane="%1"]').click({ button: 'right' }); await page.locator('.menu-item', { hasText: 'Zoom' }).click(); await sleep(200); await shot('24-own-shell-zoom');
+  ok('full view shows both', await own.isVisible() && !(await page.locator('.frame[data-pane="%2"]').isVisible()));
+  await page.locator('.pane[data-pane="%1"]').click({ button: 'right' }); await page.locator('.menu-item', { hasText: 'Unzoom' }).click(); await sleep(200);
+  await own.locator('.hclose').click(); await sleep(200);
+  ok('its ✕ closes it', !(await own.isVisible()) && await session.isVisible());
+  await row('fullscreen').click(); await header('%5').locator('.hshell').click(); await sleep(200);
+  await header('%5').getByText('+', { exact: false }).last().click(); await sleep(800);
+  ok('a diff takes its place', !(await page.locator('.frame[data-pane="%500"]').isVisible()) && await page.locator('.panel').isVisible());
+  await page.locator('.panel-close').click(); await sleep(200);
+  ok('and gives it back', await page.locator('.frame[data-pane="%500"]').isVisible());
+  await page.locator('.frame[data-pane="%500"] .hclose').click(); await tab('Work').click(); await sleep(200);
+  ok('an orchestrator has none', !(await header('%10').locator('.hshell').isVisible()));
+
   // The bubble, where the demo stops short of the app; voice mode's too.
   const bubble = page.locator('.bubble');
   const mic = page.locator('.mic');

@@ -12,10 +12,12 @@
 // A ticket's lifecycle chip (lifecycle.js) sits last, at the header's right
 // edge, in its own slot, and never folds: the fold gets the header's room
 // minus the chip and one gap, so items go behind "⋯" first and the label is
-// cut last.
+// cut last. The button for a session's own shell (session-shell.js) sits
+// right after the label and never folds either: its room comes off the fold's
+// the same way.
 //
 // A Claude pane's header may have two rows (geometry.js, .two-row in
-// app.css): the label and the chip on the first, the items and "⋯" on the
+// app.css): the label, the shell's button and the chip on the first, the items and "⋯" on the
 // second. Then the fold works on the second row alone, and the label is cut
 // only when its own row is too narrow.
 
@@ -24,9 +26,10 @@ import { fill } from './words.js';
 
 // The header's parts that keep their own presses and leave the active pane
 // as it is: an item that opens a link or a viewer (both have the link
-// class), "⋯" and the lifecycle chip. frames.js
-// keeps them out of a floating island's drag with the same selector.
-export const OWN_PRESS = '.hitem.link, .more, .lchip';
+// class), "⋯", the lifecycle chip, the button for a session's shell and that
+// shell's ✕.
+// frames.js keeps them out of a floating island's drag with the same selector.
+export const OWN_PRESS = '.hitem.link, .more, .lchip, .hshell, .hclose';
 
 // strings.headerItems key for an item: its kind, or kind.target for a note
 // and kind.tracker for a ticket, whose words differ by those.
@@ -61,13 +64,15 @@ const MERGE_GLYPH = '⑂';
 const MERGE_DONE = '✓';
 
 export class HeaderView {
-  // headerEl: the frame's .header, holding .label, .items and .more.
+  // headerEl: the frame's .header, holding .label, .hshell, .items and .more.
   // onLink(url): an item with a link was clicked. onView(viewer): an item
   // that opens a viewer (VIEWER_ITEMS) was clicked. onMore(items, rect): "⋯"
   // was clicked, with the hidden items and its own rectangle in window
   // pixels. onSelect(): a left click elsewhere on the header, which makes its
-  // pane active, as a tool window's header does in an IDE.
-  constructor(doc, headerEl, strings, onLink, onMore, onSelect, onView) {
+  // pane active, as a tool window's header does in an IDE. onShell(): the
+  // button for the session's shell was clicked. onClose(): the ✕ of a
+  // session's shell was clicked.
+  constructor(doc, headerEl, strings, onLink, onMore, onSelect, onView, onShell, onClose) {
     this.doc = doc;
     this.el = headerEl;
     this.strings = strings;
@@ -84,6 +89,16 @@ export class HeaderView {
     this.moreEl = headerEl.querySelector('.more');
     this.slotEl = headerEl.querySelector('.lslot');
     this.chipEl = null;
+    this.shellEl = headerEl.querySelector('.hshell');
+    this.shellEl.title = strings.shellOpen || '';
+    this.shellEl.setAttribute('aria-label', this.shellEl.title);
+    this.shellEl.addEventListener('mousedown', (e) => e.preventDefault());
+    this.shellEl.addEventListener('click', () => onShell && onShell());
+    this.closeEl = headerEl.querySelector('.hclose');
+    this.closeEl.title = strings.shellClose || '';
+    this.closeEl.setAttribute('aria-label', this.closeEl.title);
+    this.closeEl.addEventListener('mousedown', (e) => e.preventDefault());
+    this.closeEl.addEventListener('click', () => onClose && onClose());
     this.moreEl.title = strings.headerMore || '';
     this.moreEl.addEventListener('mousedown', (e) => e.preventDefault());
     this.moreEl.addEventListener('click', () => this.onMore(this.hiddenItems, this.moreEl.getBoundingClientRect()));
@@ -160,6 +175,28 @@ export class HeaderView {
     this.slotEl.replaceChildren(...(el ? [el] : []));
     this.slotEl.hidden = !el;
     this.sizes = null;
+    this.fitted = null;
+    this.box = null;
+  }
+
+  // The button for the session's shell: 'none', 'closed' or 'open' (lit). The
+  // widths are read again at the next fit when it comes or goes.
+  shellButton(state) {
+    const hidden = state === 'none';
+    this.shellEl.classList.toggle('on', state === 'open');
+    this.shellEl.setAttribute('aria-pressed', String(state === 'open'));
+    if (this.shellEl.hidden === hidden) return;
+    this.shellEl.hidden = hidden;
+    this.sizes = null;
+    this.fitted = null;
+    this.box = null;
+  }
+
+  // The ✕ at the right end, for a session's own shell, whose header holds
+  // nothing else beside its label: the fold needs no room for it.
+  closeButton(shown) {
+    if (this.closeEl.hidden === !shown) return;
+    this.closeEl.hidden = !shown;
     this.fitted = null;
     this.box = null;
   }
@@ -253,6 +290,7 @@ export class HeaderView {
     this.sizes = {
       pad, gap, label, more: width(this.moreEl), items: widths.map((w) => ({ widths: w })),
       chip: this.slotEl.hidden ? 0 : width(this.slotEl),
+      shell: this.shellEl.hidden ? 0 : width(this.shellEl),
     };
   }
 
@@ -263,12 +301,12 @@ export class HeaderView {
   fit(width, held = false) {
     if (this.el.hidden) return;
     if (!this.sizes) this._measure();
-    const { pad, gap, label, more, items, chip } = this.sizes;
-    // In two rows the second row holds only the items and "⋯": no label and
-    // no chip. fitHeader counts a gap before the first item, which that row
+    const { pad, gap, label, more, items, chip, shell } = this.sizes;
+    // In two rows the second row holds only the items and "⋯": no label, no
+    // button and no chip. fitHeader counts a gap before the first item, which that row
     // does not have, so the room gets it back. Exact, since the header's gap
     // is a whole pixel and fitHeader rounds widths up to whole pixels.
-    const room = this.two ? width - pad + gap : width - pad - (chip ? chip + gap : 0);
+    const room = this.two ? width - pad + gap : width - pad - (chip ? chip + gap : 0) - (shell ? shell + gap : 0);
     const { shown, form } = fitHeader({ room, label: this.two ? 0 : label, gap, more, items });
     // The same fold at another width still moves what sits at the right edge
     // (the chip), so the click boxes are read again.
@@ -291,9 +329,9 @@ export class HeaderView {
   }
 
   // The header's clickable parts as boxes in the header's pixels: the shown
-  // items with "⋯" as one, and the lifecycle chip as another, since it sits
-  // at the right edge and one box spanning both would also cover the empty
-  // stretch between them, where the header row should still drag. Fractional,
+  // items with "⋯" as one, and the shell's button, the lifecycle chip and the
+  // ✕ as others, since one box spanning them would also cover the empty stretch
+  // between them, where the header row should still drag. Fractional,
   // as the fold measures, rather than snapped offsets.
   _boxes() {
     const header = this.el.getBoundingClientRect();
@@ -305,8 +343,8 @@ export class HeaderView {
       return { left, top: 0, width: right - left, height: header.height };
     };
     const items = span([...this.items.filter((x) => !x.el.hidden).map((x) => x.el), ...(this.moreEl.hidden ? [] : [this.moreEl])]);
-    const chip = span(this.slotEl.hidden ? [] : [this.slotEl]);
-    return [items, chip].filter(Boolean);
+    const alone = [this.shellEl, this.slotEl, this.closeEl].map((el) => span(el.hidden ? [] : [el]));
+    return [items, ...alone].filter(Boolean);
   }
 
   // The clickable parts' boxes in the header's pixels, as of the last fit.

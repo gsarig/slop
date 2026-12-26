@@ -12,6 +12,7 @@ export const SIZES = {
   'merges': [1720, 980],
   'files': [1720, 980],
   'voice': [1720, 980],
+  'shell': [1720, 980],
   'floating': [1720, 980],
   'drop': [1376, 896],
   'history': [1720, 980],

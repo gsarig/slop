@@ -8,6 +8,7 @@ import { fit } from '../src/geometry.js';
 import { listDividers, moveDivider, layoutPanes } from '../src/layout.js';
 import { panelLayout, sideShape, nextMode, toggleMode } from '../src/panel-layout.js';
 import { PINNED_VIEWER } from '../src/panel-zoom.js';
+import { joinedPairs, mergePairs } from '../src/pairs.js';
 import { parseHeaderItems } from '../src/header-items.js';
 import { parseStages } from '../src/stages.js';
 import { fill } from '../src/words.js';
@@ -29,6 +30,9 @@ const ARMED_MS = 4000;
 const STOPPING_MS = 900;
 const VOICE_READY_MS = 1200;
 const FLOAT = { left: 60, top: 8, width: 84, height: 16 };
+// A session's part of the room it shares with its own shell.
+const SESSION_SHARE = 0.6;
+const HOME = '/home/demo';
 // A tab's dot shows its most pressing session, last in this list.
 const PRESSING = ['idle', 'working', 'question', 'permission'];
 const STATUS_ICON = { permission: '\u{F0ECC}', question: '\u{F1738}', done: '\u{F05E0}' };
@@ -49,17 +53,9 @@ export class DemoSession {
     this.jobs = new Jobs({ explanations: EXPLANATIONS, diffs: DIFFS, onMerge: (merge) => this._merge(merge), onCard: (key) => this._card(key) });
     this.tabs = TABS.map((t) => ({ hub: '', ...t, panes: [...t.panes], active: t.panes[0], zoom: null, float: null }));
     this.current = this.tabs[0].id;
+    this.createTerminal = createTerminal;
     this.panes = new Map();
-    for (const [id, spec] of Object.entries(PANES)) {
-      this.panes.set(id, {
-        input: '', platform: '', ...structuredClone(spec), id,
-        since: Date.now() - (spec.busyFor || 0) * 1000,
-        items: spec.header ? parseHeaderItems(JSON.stringify(spec.header)).items : [],
-        lifecycle: spec.stages ? parseStages(JSON.stringify(spec.stages)).stages : null,
-        term: createTerminal(id, this._input(id)),
-        plays: 0,
-      });
-    }
+    for (const [id, spec] of Object.entries(PANES)) this._add(id, spec);
     this.stages = new Map([...this.panes.values()].filter((p) => p.lifecycle).map((p) => [p.id, p.lifecycle]));
     this.running = SIDEBAR.running.map((r) => ({ ...r }));
     this.armed = null;
@@ -82,6 +78,17 @@ export class DemoSession {
 
   start() {
     this._changed();
+  }
+
+  _add(id, spec) {
+    this.panes.set(id, {
+      input: '', platform: '', ...structuredClone(spec), id,
+      since: Date.now() - (spec.busyFor || 0) * 1000,
+      items: spec.header ? parseHeaderItems(JSON.stringify(spec.header)).items : [],
+      lifecycle: spec.stages ? parseStages(JSON.stringify(spec.stages)).stages : null,
+      term: this.createTerminal(id, this._input(id)),
+      plays: 0,
+    });
   }
 
   // Where a feature's demo starts: tabs ({ tab: its panes }, in place of the
@@ -116,7 +123,14 @@ export class DemoSession {
   }
 
   _tabOf(paneId) {
-    return this.tabs.find((t) => t.panes.includes(paneId) || t.float === paneId);
+    const own = this._sessionOf(paneId);
+    return this.tabs.find((t) => t.panes.includes(own) || t.float === own);
+  }
+
+  // The session whose own shell this pane is, or else the pane itself. A tab
+  // lists only the session, so the shell goes wherever it goes.
+  _sessionOf(paneId) {
+    return (this.panes.get(paneId) || {}).session || paneId;
   }
 
   // The tabs that hold a pane, in the tab row's order.
@@ -151,6 +165,26 @@ export class DemoSession {
     return { kind: 'h', x: 0, y: 0, w: cols, h, children: [leaf(SIDE, { x: 0, w: sidebarCols }), ...rest] };
   }
 
+  // The tree with each open shell in its session's cell, after it.
+  _withShells(node) {
+    if (node.kind === 'pane') return node;
+    const children = node.children.flatMap((c) => {
+      const { shell } = (c.kind === 'pane' && this.panes.get(c.id)) || {};
+      if (!shell) return [this._withShells(c)];
+      const [extent, place] = shell.way === 'h' ? ['w', 'x'] : ['h', 'y'];
+      const room = c[extent] - 1;
+      const first = Math.round(room * shell.share);
+      const parts = [{ ...c, [extent]: first }, { ...c, id: shell.id, [place]: c[place] + first + 1, [extent]: room - first }];
+      return shell.way === node.kind ? parts : [{ kind: shell.way, x: c.x, y: c.y, w: c.w, h: c.h, children: parts }];
+    });
+    return { ...node, children };
+  }
+
+  // The open shells and their sessions, as geometry.js takes them.
+  _pairs() {
+    return [...this.panes.values()].filter((p) => p.shell).map((p) => ({ session: p.id, shell: p.shell.id }));
+  }
+
   // The sidebar's columns in a tab with several panes or with a panel, from
   // the whole pane area's width.
   _sideCols() {
@@ -175,17 +209,20 @@ export class DemoSession {
   }
 
   // The current tab as geometry.js takes it. A panel or a zoom leaves one
-  // pane beside the sidebar.
+  // pane beside the sidebar, a zoomed session with its shell.
   _layout() {
     const tab = this._tab();
     const m = this.view.measure();
     const panel = this.panel && this.panel.window === tab.id ? this.panel : null;
     const solo = panel ? panel.pane : tab.zoom;
     const claude = this._claude(tab.panes);
-    const shape = (sidebarCols, cols, rows) => ({
-      ...(solo ? sideShape({ pane: solo, sidebar: SIDE, sidebarCols, cols, rows }) : { tree: this._tree(tab, cols, rows, sidebarCols), sidebars: [SIDE], labels: true }),
-      claude, zoomed: null, atSent: { x: true, y: true }, cols, rows,
-    });
+    const shape = (sidebarCols, cols, rows) => {
+      const { tree } = solo ? sideShape({ pane: solo, sidebar: SIDE, sidebarCols, cols, rows }) : { tree: this._tree(tab, cols, rows, sidebarCols) };
+      return {
+        tree: panel ? tree : this._withShells(tree), sidebars: [SIDE], labels: true, pairs: this._pairs(),
+        claude, zoomed: null, atSent: { x: true, y: true }, cols, rows,
+      };
+    };
     const sidebarCols = !panel && (solo || tab.panes.length === 1) ? WIDE : this._sideCols();
     let area = m;
     if (panel) {
@@ -201,7 +238,7 @@ export class DemoSession {
     if (!this.view.measure()) return;
     this._pin();
     const { tab, solo, state } = this._layout();
-    const active = tab.active === tab.float ? tab.float : solo || tab.active;
+    const active = !solo || tab.active === tab.float || this._sessionOf(tab.active) === solo ? tab.active : solo;
     const placeholder = tab.panes.find((id) => this.panes.get(id).placeholder);
     this.view.render({
       windows: this._shownTabs().map((t, i) => ({
@@ -216,7 +253,7 @@ export class DemoSession {
       // Equal columns (_tree) have no share to drag.
       dividers: solo || tab.panes.length > 2 ? [] : listDividers(state.tree).filter((d) => d.path.length || d.index > 0),
       tab: state,
-      activePane: active,
+      activePane: this._sessionOf(active),
       history: { back: true, forward: true },
       floatShell: !tab.float ? 'none' : active === tab.float ? 'active' : 'open',
       slots: new Map(),
@@ -253,6 +290,7 @@ export class DemoSession {
         id: p.id, windowId: (this._tabOf(p.id) || {}).id, ...(p.box || { left: 0, top: 0, width: 1, height: 1 }),
         active, floating: !!p.floating, grips: !!p.floating, z: 0, visible, term: p.term, slot: '',
         headerItems: p.items, stages: p.lifecycle, profile: p.profile || '', claude, placeholder: !!p.placeholder,
+        shellButton: !claude || p.hub ? 'none' : p.shell ? 'open' : 'closed', isShell: !!p.session,
         label: p.placeholder ? '' : `#[bold]#[fg=${colour}]${p.platform || '\uF02E'}${active ? '' : '#[fg=colour245]'} ${p.name}`,
       };
     });
@@ -431,7 +469,7 @@ export class DemoSession {
       cards: Object.keys(PROFILES).map((id) => ({
         id, colour: id, rows: all.filter((p) => p.profile === id).map((p) => this._row(p)), usage: SIDEBAR.usage[id],
       })),
-      shells: all.filter((p) => p.kind === 'shell' && !p.placeholder).map((p) => ({ pane: p.id, name: p.name, tag: '', icon: '' })),
+      shells: all.filter((p) => p.kind === 'shell' && !p.placeholder && !p.session).map((p) => ({ pane: p.id, name: p.name, tag: '', icon: '' })),
       pills: this._pills(), alerts: SIDEBAR.alerts.map((a) => ({ ...a, icon: STATUS_ICON[a.status] })), links: SIDEBAR.links, shellLink: SHELL_ICON,
       running: this.running, stopAll: this.armed === 'all' ? 'armed' : '', hints: this._tips(),
     });
@@ -461,7 +499,7 @@ export class DemoSession {
     for (const id of pill.panes) {
       const from = this._tabOf(id);
       from.panes = from.panes.filter((other) => other !== id);
-      if (from.active === id) from.active = from.panes[0];
+      if (this._sessionOf(from.active) === id) from.active = from.panes[0];
       from.zoom = null;
       own.panes.push(id);
     }
@@ -510,7 +548,7 @@ export class DemoSession {
     this.current = tabId;
     if (paneId && paneId !== tab.active) {
       tab.active = paneId;
-      tab.zoom = null;
+      if (tab.zoom !== this._sessionOf(paneId)) tab.zoom = null;
     }
     // A panel closes with its pane or tab, not for a floating shell over it; a
     // hub's report stays loaded while you are away.
@@ -548,8 +586,13 @@ export class DemoSession {
   dragDivider(windowId, divider, delta, done) {
     const tab = this._tab(windowId);
     if (!this.drag) this.drag = this._layout().state.tree;
-    const [a, b] = layoutPanes(moveDivider(this.drag, divider, delta)).filter((l) => l.id !== SIDE);
-    tab.split = tab.dir === 'h' ? a.w / (a.w + b.w) : a.h / (a.h + b.h);
+    const tree = moveDivider(this.drag, divider, delta);
+    const cells = new Map(layoutPanes(tree).map((l) => [l.id, l]));
+    const joined = joinedPairs(tree, this._pairs());
+    const share = (way, a, b) => (way === 'h' ? a.w / (a.w + b.w) : a.h / (a.h + b.h));
+    for (const { session, shell, way } of joined) this.panes.get(session).shell.share = share(way, cells.get(session), cells.get(shell));
+    const [a, b] = layoutPanes(mergePairs(tree, joined)).filter((l) => l.id !== SIDE);
+    if (b) tab.split = share(tab.dir, a, b);
     if (done) this.drag = null;
     this.render();
   }
@@ -557,6 +600,32 @@ export class DemoSession {
   // The empty panel's button: its placeholder becomes a plain shell.
   newShell(id) {
     this.panes.get(id).placeholder = false;
+    this._changed();
+  }
+
+  // A session's own shell: opened beside it, or under it in a cell less than
+  // twice as wide as tall, as the app does. An open one only gets the
+  // keyboard. A panel in its place closes.
+  openShell(id) {
+    const p = this.panes.get(id);
+    if (this.panel && this.panel.window === this.current) this.panel = null;
+    if (!p.shell) {
+      const { w, h } = layoutPanes(this._layout().state.tree).find((l) => l.id === id);
+      const shell = `${id}00`;
+      if (!this.panes.has(shell)) this._add(shell, { kind: 'shell', name: this.strings.shellTitle, prompt: p.folder.replace(HOME, '~') });
+      Object.assign(this.panes.get(shell), { session: id, lines: [], input: '' });
+      p.shell = { id: shell, way: w >= 2 * h ? 'h' : 'v', share: SESSION_SHARE };
+    }
+    this.clickPane(p.shell.id);
+  }
+
+  // Nothing ever runs in one here, so it closes without the app's question.
+  closeShell(id) {
+    const { session } = this.panes.get(id);
+    const tab = this._tabOf(id);
+    if (tab.active === id) tab.active = session;
+    this.panes.get(session).shell = null;
+    this.panes.get(id).session = null;
     this._changed();
   }
 
@@ -609,7 +678,7 @@ export class DemoSession {
     if (this.panel && this.panel.window === this.current && pane !== tab.float) return;
     this._menu(this.panes.get(pane).name, { point: at }, pane === tab.float
       ? { name: 'Close', key: 'X', run: () => this._closeFloat(tab) }
-      : { name: tab.zoom ? 'Unzoom' : 'Zoom', key: 'z', greyed: tab.panes.length < 2, run: () => Object.assign(tab, { active: pane, zoom: tab.zoom ? null : pane }) });
+      : { name: tab.zoom ? 'Unzoom' : 'Zoom', key: 'z', greyed: tab.panes.length < 2, run: () => Object.assign(tab, { active: pane, zoom: tab.zoom ? null : this._sessionOf(pane) }) });
   }
 
   _menu(title, place, item) {
