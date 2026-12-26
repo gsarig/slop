@@ -141,7 +141,7 @@ header > :is(.top, p) {
   margin-top: 24px;
 }
 
-/* Under the app, live or in its picture, as under any full-screen window. */
+/* Under the live app, as under any full-screen window. */
 .taskbar {
   position: relative;
   display: flex;
@@ -195,15 +195,7 @@ header > :is(.top, p) {
   height: 16px;
 }
 
-.narrow .taskbar {
-  gap: 0;
-}
-
-.narrow .tray img {
-  display: none;
-}
-
-.narrow :is(.live, .shown .try) {
+.narrow :is(.live, .taskbar, .shown .try) {
   display: none;
 }
 

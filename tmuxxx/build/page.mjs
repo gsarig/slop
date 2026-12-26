@@ -217,7 +217,7 @@ async function narrow({ open, shot, ok, sleep }, width, canPlay) {
   const unwanted = asked.filter((name) => /live\.html|\.ttf$/.test(name));
   ok(`${width}: no app, no terminal font`, asked.length > 3 && !unwanted.length, unwanted.join(' '));
   ok(`${width}: a picture of the app`, await page.locator('.still img').evaluate((i) => i.decode().then(() => i.naturalWidth > 1500 && i.getBoundingClientRect().width > 300)));
-  ok(`${width}: no button`, await page.locator('.shown .try:visible').count() === 0);
+  ok(`${width}: no button and no taskbar`, await page.locator('.shown .try:visible, .taskbar:visible').count() === 0);
   ok(`${width}: the prompt can be copied`, await page.locator(`#${BUILD.id} .try`).isVisible());
   await shot(`p-${width}-build`, page.locator(`#${BUILD.id}`));
   ok(`${width}: no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
