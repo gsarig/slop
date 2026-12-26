@@ -209,6 +209,24 @@ async function laptop({ open, shot, ok, sleep }) {
   ok('reduced motion: the spinners stand still', now.equals(await page.screenshot()));
 }
 
+// Every link of the menu, once clicked, is the one marked, and in view. With
+// reduced motion, so that nothing glides and a slow browser has no say in it.
+async function menu({ open, ok }, width) {
+  const page = await open('/', { viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+  await page.locator('nav a').first().waitFor();
+  ok(`${width}: nothing marked above the sections`, await page.locator('nav [aria-current]').count() === 0);
+  const missed = [];
+  for (const id of await page.locator('main section').evaluateAll((all) => all.map((s) => s.id))) {
+    await page.evaluate((to) => document.querySelector(`nav [href="#${to}"]`).click(), id);
+    await page.waitForFunction((to) => {
+      const [link, ...others] = document.querySelectorAll('nav [aria-current]');
+      const { left, right } = link ? link.getBoundingClientRect() : {};
+      return !others.length && !!link && link.hash === `#${to}` && left >= 0 && right <= window.innerWidth;
+    }, id, { timeout: 3000 }).catch(() => missed.push(id));
+  }
+  ok(`${width}: the menu follows`, !missed.length, missed.join(' '));
+}
+
 async function narrow({ open, shot, ok, sleep }, width, canPlay) {
   const page = await open('/', { viewport: { width, height: 844 } });
   await sleep(SETTLE_MS);
@@ -236,4 +254,5 @@ export default async (tools) => {
   await laptop(tools);
   if (canPlay) await clips(tools);
   for (const width of [1099, 390]) await narrow(tools, width, canPlay);
+  for (const width of [1720, 390]) await menu(tools, width);
 };

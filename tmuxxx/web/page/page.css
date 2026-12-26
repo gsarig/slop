@@ -227,7 +227,7 @@ nav a {
   text-decoration: none;
 }
 
-nav a:hover {
+nav a:is(:hover, [aria-current]) {
   background: var(--island);
   color: var(--text);
 }

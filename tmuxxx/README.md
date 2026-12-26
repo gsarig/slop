@@ -14,7 +14,7 @@ A plain local server is enough, but it has to serve `.mjs` files as JavaScript, 
 
 ## What is where
 
-- `web/index.html`, `web/page/`: the page. `site.js` has its words, the name included, `clip.js` plays a clip, `live.js` runs the frame with the app and `taskbar.js` draws the taskbar under it.
+- `web/index.html`, `web/page/`: the page. `site.js` has its words, the name included, `clip.js` plays a clip, `live.js` runs the frame with the app, `menu.js` marks the section you are in and `taskbar.js` draws the taskbar under it.
 - `web/features/`: a file per feature, with its text, where its demo starts and what its clip does. `index.js` is their order and explains the fields, `more.js` is the list at the end.
 - `web/clips/`: the recorded clips and pictures. `voice-real` was filmed in the real app, so no tool here makes it again.
 - `web/live.html`: the app's page. The update command writes it from the app's own and `web/demo/shell.html`.

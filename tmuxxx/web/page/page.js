@@ -7,6 +7,7 @@ import { SIZES } from '../clips/sizes.js';
 import { BUILD, SITE } from './site.js';
 import { clip } from './clip.js';
 import { LiveApp } from './live.js';
+import { follow } from './menu.js';
 import { taskbar } from './taskbar.js';
 
 function el(tag, { text, children = [], ...props } = {}) {
@@ -102,6 +103,7 @@ document.querySelector('main').append(
   buildYourOwn(BUILD),
 );
 document.querySelector('footer').append(SITE.madeBy, ...SITE.links.flatMap(({ text, url }) => [' ', el('a', { href: url, text })]));
+follow(document.querySelector('nav'), [...document.querySelectorAll('main section')]);
 
 // The sections came after the browser looked for the address's one.
 if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
