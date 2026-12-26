@@ -92,10 +92,36 @@ header {
   padding-top: 44px;
 }
 
-header > :is(h1, p) {
+header > :is(.top, p) {
   width: min(100% - 2 * var(--side), var(--column));
   max-width: none;
   margin-inline: auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.top div {
+  display: flex;
+  gap: 8px;
+}
+
+.top a {
+  padding: 8px;
+  opacity: 0.75;
+}
+
+.top a:hover {
+  opacity: 1;
+}
+
+.top img {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .live {
@@ -113,6 +139,68 @@ header > :is(h1, p) {
   width: 100%;
   height: auto;
   margin-top: 24px;
+}
+
+/* Under the app, live or in its picture, as under any full-screen window. */
+.taskbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 48px;
+  background: #1b2436;
+}
+
+.taskbar img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.taskbar > span {
+  position: relative;
+  padding: 8px;
+  border-radius: 5px;
+}
+
+/* The app's own: the window in use. */
+.taskbar > .open {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.taskbar > .open::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: #4cc2ff;
+  translate: -50%;
+}
+
+.taskbar > .tray {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.tray img {
+  width: 16px;
+  height: 16px;
+}
+
+.narrow .taskbar {
+  gap: 0;
+}
+
+.narrow .tray img {
+  display: none;
 }
 
 .narrow :is(.live, .shown .try) {

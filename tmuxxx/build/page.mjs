@@ -61,6 +61,9 @@ async function wide({ open, shot, ok, sleep }) {
   ok('the prompt is copied', await page.evaluate(() => window.copiedText) === BUILD.prompt && await build.locator('.try').innerText() === BUILD.copied);
   ok('the guide is linked last', menu.at(-1) === `#${BUILD.id}` && await build.locator('p a').getAttribute('href') === BUILD.link.url && BUILD.prompt.includes(BUILD.link.url));
   ok('made by', (await page.locator('footer').innerText()).startsWith(SITE.madeBy) && await page.locator('footer a').count() === SITE.links.length);
+  const icons = await page.locator('.top a img').evaluateAll((all) => all.map((i) => [i.alt, i.parentElement.href, i.naturalWidth > 0]));
+  ok('website and GitHub at the top', icons.length === 2 && icons.every(([alt, href, drawn]) => alt && href.startsWith('https://') && drawn), JSON.stringify(icons));
+  ok('the taskbar\'s icons', await page.locator('.taskbar img').evaluateAll((all) => all.length === 9 && all.every((i) => i.naturalWidth > 0)));
   ok('a button per clip, none for a picture', await page.locator('.shown .try').count() === CLIPS.length && await page.locator('section:has(.pictures) .try').count() === 0);
   await page.locator(`#${MORE.id} .to-top`).click();
   ok('every section leads back to the top', await page.locator('main section > .to-top').count() === menu.length
@@ -194,10 +197,16 @@ async function laptop({ open, shot, ok, sleep }) {
   await live.locator('.tab.current', { hasText: 'Memento Mori' }).waitFor();
   // The window, not the pane: a picture of what is taller than the window
   // resizes it.
-  await sleep(500);
-  const before = await page.screenshot();
+  // A slow browser may draw the terminals late, so first until nothing changes.
+  let before;
+  let now = await page.screenshot();
+  for (let i = 0; i < 10 && !(before && now.equals(before)); i++) {
+    await sleep(700);
+    before = now;
+    now = await page.screenshot();
+  }
   await sleep(700);
-  ok('reduced motion: the spinners stand still', before.equals(await page.screenshot()));
+  ok('reduced motion: the spinners stand still', now.equals(await page.screenshot()));
 }
 
 async function narrow({ open, shot, ok, sleep }, width, canPlay) {

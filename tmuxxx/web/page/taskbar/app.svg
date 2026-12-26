@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+ <defs>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="rain" width="16" height="22" patternUnits="userSpaceOnUse"><rect x="5" y="2" width="6" height="8" rx="2" fill="#00ff41" opacity=".55"/><rect x="5" y="13" width="6" height="6" rx="2" fill="#00ff41" opacity=".25"/></pattern>
+ </defs>
+ <rect x="10" y="10" width="236" height="236" rx="50" fill="#06200e" stroke="#00ff41" stroke-width="8"/>
+ <rect x="36" y="36" width="112" height="184" rx="14" fill="#010402"/>
+ <g filter="url(#glow)">
+  <path d="M60 104 L90 128 L60 152" fill="none" stroke="#00ff41" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="96" y="148" width="32" height="13" rx="5" fill="#00ff41"/>
+ </g>
+ <rect x="160" y="36" width="60" height="86" rx="14" fill="#010402"/>
+ <rect x="160" y="36" width="60" height="86" rx="14" fill="url(#rain)"/>
+ <rect x="160" y="134" width="60" height="86" rx="14" fill="#010402"/>
+ <rect x="160" y="134" width="60" height="86" rx="14" fill="url(#rain)" opacity=".5"/>
+</svg>

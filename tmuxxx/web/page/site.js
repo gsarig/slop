@@ -26,13 +26,15 @@ export const SITE = {
   // In a narrow window, in place of the second line.
   introNarrow: 'The app itself isn\'t public. This is its real interface, running on made-up sessions. On a wider screen you can click around in it.',
   madeBy: 'Made by Giorgos Sarigiannidis.',
+  // One with an icon also stands at the top.
   links: [
-    { text: 'Website', url: 'https://gsarigiannidis.gr' },
-    { text: 'GitHub', url: 'https://github.com/gsarig' },
+    { text: 'Website', url: 'https://gsarigiannidis.gr', icon: 'page/website.svg' },
+    { text: 'GitHub', url: 'https://github.com/gsarig', icon: 'page/github.svg' },
     { text: 'The code for this page', url: `${REPO}/tree/main/tmuxxx` },
   ],
   liveTitle: 'The app, live',
   stillAlt: 'The app\'s window: a sidebar with every session, the Work session and the report beside it.',
+  taskbarAlt: 'The Windows taskbar, with the app\'s icon: a glowing green prompt on a dark tile.',
   tryLive: 'Try it live',
   play: 'Play the clip',
   pause: 'Pause the clip',

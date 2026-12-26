@@ -11,6 +11,7 @@ flowchart TD
     SHELL["Page<br/>draws the intro, menu, sections, list, footer"]
     CLIP["Clip<br/>plays in view, stops on a click"]
     LIVE["Live frame<br/>one app: its size, opens it at a feature"]
+    BAR["Taskbar<br/>a picture of Windows' own, with the app's icon"]
   end
   subgraph DEMO["The live app, in a frame"]
     ENTRY["Demo entry<br/>wires the app's view to the session"]
@@ -34,6 +35,7 @@ flowchart TD
   LIST --> FEAT
   SHELL -->|one per section| CLIP
   SHELL -->|Try it live| LIVE
+  SHELL --> BAR
   LIVE -->|live.html?at=feature| ENTRY
   ENTRY -->|start| LIST
   ENTRY --> SITE
@@ -63,7 +65,7 @@ The interface code, the scripted session, the scene, the viewer answers and the 
 |---|---|
 | Site words | The one place for the app's name |
 | Feature list, feature files | Adding or retiring a feature touches its own file and one line |
-| Page, Clip, Live frame | Three jobs that change for different reasons: layout, video playback, frame size and opening |
+| Page, Clip, Live frame, Taskbar | Four jobs that change for different reasons: layout, video playback, frame size and opening, the drawn taskbar |
 | Bubble | The demo's own, drawn over the app's copied interface, and the only part of the frame that knows the page round it |
 | Browser, Player | Each has two callers, the recorder and the checks |
 | Clip recorder | The only code that knows `ffmpeg` |

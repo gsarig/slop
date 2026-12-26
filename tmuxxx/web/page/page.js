@@ -7,6 +7,7 @@ import { SIZES } from '../clips/sizes.js';
 import { BUILD, SITE } from './site.js';
 import { clip } from './clip.js';
 import { LiveApp } from './live.js';
+import { taskbar } from './taskbar.js';
 
 function el(tag, { text, children = [], ...props } = {}) {
   const e = Object.assign(document.createElement(tag), props);
@@ -87,10 +88,11 @@ function still() {
 const [first, second] = SITE.intro;
 const live = new LiveApp();
 document.title = SITE.name;
+const icons = SITE.links.filter(({ icon }) => icon).map(({ text, url, icon }) => el('a', { href: url, title: text, children: [el('img', { src: icon, alt: text })] }));
 document.querySelector('header').append(
-  el('h1', { text: SITE.name }), el('p', { text: first }),
+  el('div', { className: 'top', children: [el('h1', { text: SITE.name }), el('div', { children: icons })] }), el('p', { text: first }),
   el('p', { className: 'if-wide', text: second }), el('p', { className: 'if-narrow', text: SITE.introNarrow }),
-  live.el, still(),
+  live.el, still(), taskbar(),
 );
 document.querySelector('nav').append(...[...FEATURES, MORE, BUILD].map(({ id, title }) => el('a', { href: `#${id}`, text: title })));
 document.querySelector('main').append(

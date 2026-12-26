@@ -14,7 +14,7 @@ A plain local server is enough, but it has to serve `.mjs` files as JavaScript, 
 
 ## What is where
 
-- `web/index.html`, `web/page/`: the page. `site.js` has its words, the name included, `clip.js` plays a clip and `live.js` runs the frame with the app.
+- `web/index.html`, `web/page/`: the page. `site.js` has its words, the name included, `clip.js` plays a clip, `live.js` runs the frame with the app and `taskbar.js` draws the taskbar under it.
 - `web/features/`: a file per feature, with its text, where its demo starts and what its clip does. `index.js` is their order and explains the fields, `more.js` is the list at the end.
 - `web/clips/`: the recorded clips and pictures. `voice-real` was filmed in the real app, so no tool here makes it again.
 - `web/live.html`: the app's page. The update command writes it from the app's own and `web/demo/shell.html`.
@@ -64,7 +64,7 @@ The code is [MIT](../LICENSE), apart from what `LICENSES/` lists:
 - `web/vendor/`: xterm.js and its addons, diff2html (with diff and hogan inside it), highlight.js, marked and DOMPurify.
 - `web/clips/voice-real.mp4`: its voice is AI, made with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M).
 - `web/demo/fonts/`: Cascadia Code, patched by Nerd Fonts.
-- `web/demo/reports/`: Lucide's icons, drawn inside the reports' scripts.
+- `web/demo/reports/` and `web/page/website.svg`: Lucide's icons, in the reports drawn inside their scripts.
 - `web/demo/data/`: code from ootb-openstreetmap (GPL-2.0-or-later) and obsidian-sentinel (MIT).
 
 The licences of the icons in `web/icons/` are in its own `README.md`. Logos belong to their owners.
